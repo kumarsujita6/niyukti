@@ -1,0 +1,221 @@
+name: Build Release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/pubspec.yaml"
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.meta.outputs.should_build }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+      create_tag: ${{ steps.meta.outputs.create_tag }}
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      build_name: ${{ steps.meta.outputs.build_name }}
+      build_number: ${{ steps.meta.outputs.build_number }}
+      apk_name: ${{ steps.meta.outputs.apk_name }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and tag status
+        id: meta
+        run: |
+          PUBSPEC_RAW="$(grep -E '^version:' app/pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')"
+          PUBSPEC_BUILD_NAME="${PUBSPEC_RAW%%+*}"
+          if [[ "$PUBSPEC_RAW" == *"+"* ]]; then
+            PUBSPEC_BUILD_NUMBER="${PUBSPEC_RAW#*+}"
+          else
+            PUBSPEC_BUILD_NUMBER="1"
+          fi
+
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG_NAME="${{ github.ref_name }}"
+            VERSION_RAW="${TAG_NAME#v}"
+            BUILD_NAME="${VERSION_RAW%%+*}"
+            BUILD_NUMBER="$PUBSPEC_BUILD_NUMBER"
+            SHOULD_BUILD="true"
+            SHOULD_RELEASE="true"
+            CREATE_TAG="false"
+            echo "Tag push detected for ${TAG_NAME}."
+          else
+            BUILD_NAME="${PUBSPEC_BUILD_NAME:-1.0.0}"
+            BUILD_NUMBER="${PUBSPEC_BUILD_NUMBER:-1}"
+            TAG_NAME="v${BUILD_NAME}"
+
+            if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
+              TAG_EXISTS="true"
+            else
+              TAG_EXISTS="false"
+            fi
+
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+              SHOULD_BUILD="true"
+              if [[ "$TAG_EXISTS" == "false" ]]; then
+                SHOULD_RELEASE="true"
+                CREATE_TAG="true"
+              else
+                SHOULD_RELEASE="false"
+                CREATE_TAG="false"
+                echo "::notice::Tag ${TAG_NAME} already exists; building APK artifact for manual dispatch without overwriting release."
+              fi
+            else
+              if [[ "$TAG_EXISTS" == "true" ]]; then
+                SHOULD_BUILD="false"
+                SHOULD_RELEASE="false"
+                CREATE_TAG="false"
+                echo "::notice::Tag ${TAG_NAME} already exists on origin; skipping release APK build."
+              else
+                SHOULD_BUILD="true"
+                SHOULD_RELEASE="true"
+                CREATE_TAG="true"
+                echo "New version ${TAG_NAME} detected in app/pubspec.yaml; proceeding with release build."
+              fi
+            fi
+          fi
+
+          APK_NAME="niyukti-${TAG_NAME}.apk"
+          echo "should_build=${SHOULD_BUILD}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "create_tag=${CREATE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "build_name=${BUILD_NAME}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+  build-apk:
+    needs: check-version
+    if: needs.check-version.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Run static analysis and tests
+        working-directory: app
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Decode Firebase google-services.json (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            trimmed="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed 's/^[[:space:]]*//')"
+            if printf '%s' "$trimmed" | grep -q '^{'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/android/app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/android/app/google-services.json
+            fi
+            python3 -m json.tool app/android/app/google-services.json > /dev/null
+            echo "FIREBASE_ENABLED=true" >> "$GITHUB_ENV"
+            echo "Decoded app/android/app/google-services.json successfully."
+          else
+            echo "FIREBASE_ENABLED=false" >> "$GITHUB_ENV"
+            echo "::notice::GOOGLE_SERVICES_JSON secret is not set; skipping google-services plugin with debug fallback."
+          fi
+
+      - name: Configure Android keystore signing (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > app/android/app/upload-keystore.jks
+            {
+              printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+              printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+              printf 'keyAlias=%s\n' "$KEY_ALIAS"
+              printf 'storeFile=upload-keystore.jks\n'
+            } > app/android/key.properties
+            echo "SIGNING_MODE=release-keystore" >> "$GITHUB_ENV"
+            echo "Configured permanent Android keystore signing."
+          else
+            echo "SIGNING_MODE=debug-fallback" >> "$GITHUB_ENV"
+            echo "::notice::Keystore secrets are not fully set; falling back to debug signing."
+          fi
+
+      - name: Build release APK
+        working-directory: app
+        run: |
+          flutter build apk --release \
+            --build-name="${{ needs.check-version.outputs.build_name }}" \
+            --build-number="${{ needs.check-version.outputs.build_number }}"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}"
+          ls -lh build/app/outputs/flutter-apk/
+
+      - name: Clean up sensitive build secrets from workspace
+        if: always()
+        run: |
+          rm -f app/android/app/google-services.json
+          rm -f app/android/app/upload-keystore.jks
+          rm -f app/android/key.properties
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.check-version.outputs.apk_name }}
+          path: app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}
+          retention-days: 30
+
+      - name: Create and push version tag
+        if: needs.check-version.outputs.create_tag == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${{ needs.check-version.outputs.tag_name }}"
+          git push origin "${{ needs.check-version.outputs.tag_name }}"
+
+      - name: Publish GitHub Release
+        if: needs.check-version.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.check-version.outputs.tag_name }}
+          name: Niyukti ${{ needs.check-version.outputs.tag_name }}
+          generate_release_notes: true
+          body: |
+            ### Niyukti Android APK (${{ needs.check-version.outputs.tag_name }})
+            - Version: `${{ needs.check-version.outputs.build_name }}` (build `${{ needs.check-version.outputs.build_number }}`)
+            - Signing: `${{ env.SIGNING_MODE }}`
+            - Firebase Push Alerts: `${{ env.FIREBASE_ENABLED }}`
+          files: |
+            app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
