@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "last_checked": "2026-12-18T16:40:29Z",
+  "overall_status": "ok",
+  "healthy_boards": 4,
+  "total_boards": 4,
+  "total_notices_stored": 72,
+  "new_notices_found": 0,
+  "notification_summary": {
+    "sent": 0,
+    "skipped": 0,
+    "failed": 0,
+    "reason": "no_new_notices"
+  },
+  "boards": {
+    "ssc": {
+      "board": "ssc",
+      "board_name": "Staff Selection Commission (SSC)",
+      "region": "central",
+      "url": "https://ssc.gov.in/home/notice-board",
+      "status": "ok",
+      "healthy": true,
+      "last_checked": "2026-12-18T16:40:29Z",
+      "last_success": "2026-12-18T16:40:29Z",
+      "notices_fetched": 42,
+      "new_notices": 0,
+      "duration_ms": 577,
+      "ssl_fallback": false,
+      "error": null
+    },
+    "opsc": {
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "region": "odisha",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "status": "ok",
+      "healthy": true,
+      "last_checked": "2026-12-18T16:40:29Z",
+      "last_success": "2026-12-18T16:40:29Z",
+      "notices_fetched": 10,
+      "new_notices": 0,
+      "duration_ms": 4155,
+      "ssl_fallback": false,
+      "error": null
+    },
+    "ossc": {
+      "board": "ossc",
+      "board_name": "Odisha Staff Selection Commission (OSSC)",
+      "region": "odisha",
+      "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
+      "status": "ok",
+      "healthy": true,
+      "last_checked": "2026-12-18T16:40:29Z",
+      "last_success": "2026-12-18T16:40:29Z",
+      "notices_fetched": 10,
+      "new_notices": 0,
+      "duration_ms": 2422,
+      "ssl_fallback": true,
+      "error": null
+    },
+    "osssc": {
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "region": "odisha",
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "status": "ok",
+      "healthy": true,
+      "last_checked": "2026-12-18T16:40:29Z",
+      "last_success": "2026-12-18T16:40:29Z",
+      "notices_fetched": 10,
+      "new_notices": 0,
+      "duration_ms": 2155,
+      "ssl_fallback": true,
+      "error": null
+    }
+  }
+}
