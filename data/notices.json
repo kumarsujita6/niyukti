@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-18T16:39:57Z",
+  "updated_at": "2026-12-18T16:42:49Z",
   "total": 72,
   "max_notices": 300,
   "notices": [
@@ -455,24 +455,6 @@
       "extra": ""
     },
     {
-      "id": "faaf1c53ef4ed467",
-      "title": "Medical Officer (Advt. No. 09 of 2024-25) - Cutoff, Answer Keys and Marks of selected candidates",
-      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
-      "region": "odisha",
-      "board": "opsc",
-      "board_name": "Odisha Public Service Commission (OPSC)",
-      "qualification": "tech",
-      "qualifications": [
-        "tech"
-      ],
-      "category": "key",
-      "published_date": "2026-12-14",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": "View Your Marks Link shall be available till 14.01.2027"
-    },
-    {
       "id": "c5d5ee93624fcbee",
       "title": "List of (1578 nos) Candidates Provisionally recommended for different Group-B & C Posts advertised under Combined Graduate Level Recruitment Examination (CGLRE)-2025",
       "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
@@ -528,26 +510,8 @@
       "extra": ""
     },
     {
-      "id": "80d908e1d4e0ddbe",
-      "title": "Assistant Public Prosecutor (Advt. No. 09 of 2026-27) - Objection / Suggestion to Questions / Answers Invitation Notice",
-      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
-      "region": "odisha",
-      "board": "opsc",
-      "board_name": "Odisha Public Service Commission (OPSC)",
-      "qualification": "grad",
-      "qualifications": [
-        "grad"
-      ],
-      "category": "key",
-      "published_date": "2026-12-11",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": "Link shall be available till 22.12.2026 12:00 Noon"
-    },
-    {
-      "id": "d4e5bd9a8e74a698",
-      "title": "Assistant Executive Engineer (Civil & Mechanical) (Advt. No. 13 of 2026-27) - Document Verification Notice",
+      "id": "faaf1c53ef4ed467",
+      "title": "Medical Officer (Advt. No. 09 of 2024-25) - Cutoff, Answer Keys and Marks of selected candidates",
       "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
       "region": "odisha",
       "board": "opsc",
@@ -556,12 +520,12 @@
       "qualifications": [
         "tech"
       ],
-      "category": "exam_date",
-      "published_date": "2026-12-11",
+      "category": "key",
+      "published_date": "2026-12-14",
       "published_at": "",
       "scraped_at": "2026-12-18T16:39:57Z",
       "source_section": "whats_new",
-      "extra": ""
+      "extra": "View Your Marks Link shall be available till 14.01.2027"
     },
     {
       "id": "26d1925ffab13cb8",
@@ -601,6 +565,42 @@
       "extra": ""
     },
     {
+      "id": "80d908e1d4e0ddbe",
+      "title": "Assistant Public Prosecutor (Advt. No. 09 of 2026-27) - Objection / Suggestion to Questions / Answers Invitation Notice",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "region": "odisha",
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "qualification": "grad",
+      "qualifications": [
+        "grad"
+      ],
+      "category": "key",
+      "published_date": "2026-12-11",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
+      "extra": "Link shall be available till 22.12.2026 12:00 Noon"
+    },
+    {
+      "id": "d4e5bd9a8e74a698",
+      "title": "Assistant Executive Engineer (Civil & Mechanical) (Advt. No. 13 of 2026-27) - Document Verification Notice",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "region": "odisha",
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "exam_date",
+      "published_date": "2026-12-11",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
+      "extra": ""
+    },
+    {
       "id": "4ca164ed66ad9e3e",
       "title": "Junior Engineer Examination, 2026: Uploading of Tentative Answer Keys along with Candidates’ Response Sheet(s) of Paper-I (Telecommunication)",
       "url": "https://ssc.gov.in/api/attachment/uploads/masterData/AnswerKeys/JE_Telecommunication_tentative_answer%20key_09122026.pdf",
@@ -635,24 +635,6 @@
       "scraped_at": "2026-12-18T16:39:57Z",
       "source_section": "whats_new",
       "extra": "Link shall be available till 21.12.2026 12:00 Noon"
-    },
-    {
-      "id": "6a41e18a7a24f713",
-      "title": "Assistant Executive Engineer (Civil / Mechanical) (Advt. No. 13 of 2026-27) - Notice relating to Odisha Bandh on 09.12.2026",
-      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
-      "region": "odisha",
-      "board": "opsc",
-      "board_name": "Odisha Public Service Commission (OPSC)",
-      "qualification": "tech",
-      "qualifications": [
-        "tech"
-      ],
-      "category": "other",
-      "published_date": "2026-12-08",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": ""
     },
     {
       "id": "194ec6c45d9505e3",
@@ -691,6 +673,24 @@
       "extra": "Advt No.5919/OSSC Dated:30.12.2025."
     },
     {
+      "id": "6a41e18a7a24f713",
+      "title": "Assistant Executive Engineer (Civil / Mechanical) (Advt. No. 13 of 2026-27) - Notice relating to Odisha Bandh on 09.12.2026",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "region": "odisha",
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "other",
+      "published_date": "2026-12-08",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
+      "extra": ""
+    },
+    {
       "id": "8e35e080248a34f2",
       "title": "Assistant Section Officer (Advt. No. 15 of 2026-27) - Scribe Notice",
       "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
@@ -703,42 +703,6 @@
       ],
       "category": "other",
       "published_date": "2026-12-07",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": ""
-    },
-    {
-      "id": "e6a44b8f7538cd49",
-      "title": "Tender Notice - Supply of MS Windows Server 2025 Software Licenses",
-      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
-      "region": "odisha",
-      "board": "opsc",
-      "board_name": "Odisha Public Service Commission (OPSC)",
-      "qualification": "general",
-      "qualifications": [
-        "general"
-      ],
-      "category": "other",
-      "published_date": "2026-12-05",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": ""
-    },
-    {
-      "id": "bdc50b45db543cb7",
-      "title": "Quotation Call Notice - Installation & Commissioning of Optical Fiber based Connectivity between OPSC Main Building & New Building",
-      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
-      "region": "odisha",
-      "board": "opsc",
-      "board_name": "Odisha Public Service Commission (OPSC)",
-      "qualification": "general",
-      "qualifications": [
-        "general"
-      ],
-      "category": "other",
-      "published_date": "2026-12-05",
       "published_at": "",
       "scraped_at": "2026-12-18T16:39:57Z",
       "source_section": "whats_new",
@@ -778,6 +742,42 @@
       "published_at": "",
       "scraped_at": "2026-12-18T16:39:57Z",
       "source_section": "recruitment_news",
+      "extra": ""
+    },
+    {
+      "id": "e6a44b8f7538cd49",
+      "title": "Tender Notice - Supply of MS Windows Server 2025 Software Licenses",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "region": "odisha",
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "qualification": "general",
+      "qualifications": [
+        "general"
+      ],
+      "category": "other",
+      "published_date": "2026-12-05",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
+      "extra": ""
+    },
+    {
+      "id": "bdc50b45db543cb7",
+      "title": "Quotation Call Notice - Installation & Commissioning of Optical Fiber based Connectivity between OPSC Main Building & New Building",
+      "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
+      "region": "odisha",
+      "board": "opsc",
+      "board_name": "Odisha Public Service Commission (OPSC)",
+      "qualification": "general",
+      "qualifications": [
+        "general"
+      ],
+      "category": "other",
+      "published_date": "2026-12-05",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
       "extra": ""
     },
     {
