@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_checked": "2026-12-19T20:02:12Z",
+  "last_checked": "2026-12-19T23:44:06Z",
   "overall_status": "degraded",
   "healthy_boards": 2,
   "total_boards": 4,
@@ -20,13 +20,13 @@
       "url": "https://ssc.gov.in/home/notice-board",
       "status": "error",
       "healthy": false,
-      "last_checked": "2026-12-19T20:02:12Z",
+      "last_checked": "2026-12-19T23:44:06Z",
       "last_success": "2026-12-18T16:40:29Z",
       "notices_fetched": 0,
       "new_notices": 0,
-      "duration_ms": 192113,
+      "duration_ms": 195719,
       "ssl_fallback": false,
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ssc.gov.in', port=443): Max retries exceeded with url: /api/general-website/portal/records?page=1&limit=10&contentType=admit-card&key=createdAt&order=DESC&isAttachment=true&language=english&attributes=id%2Cheadline%2CexamId%2CcontentType%2CredirectUrl%2CstartDate%2CendDate%2Clanguage%2CcreatedAt (Caused by ConnectTimeoutError(<HTTPSConnection(host='ssc.gov.in', port=443) at 0x7fecdcecaf60>, 'Connection to ssc.gov.in timed out. (connect timeout=10.0)'))"
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ssc.gov.in', port=443): Max retries exceeded with url: /api/general-website/portal/records?page=1&limit=10&contentType=admit-card&key=createdAt&order=DESC&isAttachment=true&language=english&attributes=id%2Cheadline%2CexamId%2CcontentType%2CredirectUrl%2CstartDate%2CendDate%2Clanguage%2CcreatedAt (Caused by ConnectTimeoutError(<HTTPSConnection(host='ssc.gov.in', port=443) at 0x7f5a76e22b40>, 'Connection to ssc.gov.in timed out. (connect timeout=10.0)'))"
     },
     "opsc": {
       "board": "opsc",
@@ -35,13 +35,13 @@
       "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
       "status": "error",
       "healthy": false,
-      "last_checked": "2026-12-19T20:02:12Z",
+      "last_checked": "2026-12-19T23:44:06Z",
       "last_success": "2026-12-18T16:40:29Z",
       "notices_fetched": 0,
       "new_notices": 0,
-      "duration_ms": 48315,
+      "duration_ms": 49396,
       "ssl_fallback": false,
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='www.opsc.gov.in', port=443): Max retries exceeded with url: /Public/OPSC/Default.aspx (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.opsc.gov.in', port=443) at 0x7fecdcecb470>, 'Connection to www.opsc.gov.in timed out. (connect timeout=10.0)'))"
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='www.opsc.gov.in', port=443): Max retries exceeded with url: /Public/OPSC/Default.aspx (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.opsc.gov.in', port=443) at 0x7f5a76e53e00>, 'Connection to www.opsc.gov.in timed out. (connect timeout=10.0)'))"
     },
     "ossc": {
       "board": "ossc",
@@ -50,11 +50,11 @@
       "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
       "status": "ok",
       "healthy": true,
-      "last_checked": "2026-12-19T20:02:12Z",
-      "last_success": "2026-12-19T20:02:12Z",
+      "last_checked": "2026-12-19T23:44:06Z",
+      "last_success": "2026-12-19T23:44:06Z",
       "notices_fetched": 10,
       "new_notices": 0,
-      "duration_ms": 3274,
+      "duration_ms": 11412,
       "ssl_fallback": false,
       "error": null
     },
@@ -65,12 +65,12 @@
       "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
       "status": "ok",
       "healthy": true,
-      "last_checked": "2026-12-19T20:02:12Z",
-      "last_success": "2026-12-19T20:02:12Z",
+      "last_checked": "2026-12-19T23:44:06Z",
+      "last_success": "2026-12-19T23:44:06Z",
       "notices_fetched": 10,
       "new_notices": 0,
-      "duration_ms": 6500,
-      "ssl_fallback": true,
+      "duration_ms": 11575,
+      "ssl_fallback": false,
       "error": null
     }
   }
