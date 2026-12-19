@@ -1,9 +1,27 @@
 {
   "version": 1,
-  "updated_at": "2026-12-18T16:42:49Z",
-  "total": 72,
+  "updated_at": "2026-12-19T16:34:13Z",
+  "total": 73,
   "max_notices": 300,
   "notices": [
+    {
+      "id": "6c86a40cc53c15c4",
+      "title": "Notification No. IIE-111/2026-3910/OSSSC dated - 19.12.2026 - Publication of Provisional Additional List of candidates for Document Verification for the post of Nursing Officer-2026.",
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "region": "odisha",
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "result",
+      "published_date": "2026-12-19",
+      "published_at": "",
+      "scraped_at": "2026-12-19T16:34:13Z",
+      "source_section": "recruitment_news",
+      "extra": ""
+    },
     {
       "id": "72d349a9c47f88eb",
       "title": "Multi Tasking (Non-Technical) Staff, and Havaldar (CBIC and CBN) Examination, 2025: Declaration of First Round of Tentative Allocation (FRTA)",
