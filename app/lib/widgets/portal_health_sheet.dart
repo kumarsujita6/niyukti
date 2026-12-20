@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants/board_catalog.dart';
 import '../models/board_status.dart';
 import '../services/link_launcher_service.dart';
 import '../utils/date_formatter.dart';
 
-class PortalHealthBanner extends StatelessWidget {
-  const PortalHealthBanner({
+/// Compact AppBar status pill replacing the legacy full-width warning banner.
+class PortalHealthPill extends StatelessWidget {
+  const PortalHealthPill({
     super.key,
     required this.health,
     required this.onTap,
@@ -17,59 +17,51 @@ class PortalHealthBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!health.hasUnreachableBoards) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final degradedCount = health.unhealthyBoards.length;
+    final allHealthy = degradedCount == 0;
+    final color = allHealthy ? scheme.secondary : scheme.tertiary;
 
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final downBoards = health.unhealthyBoards;
-    final names = downBoards
-        .map((b) => BoardCatalog.boardShortLabel(b.board))
-        .take(3)
-        .join(', ');
-    final extraCount = downBoards.length > 3 ? ' +${downBoards.length - 3}' : '';
-    final warningColor = scheme.tertiary;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: Material(
-        color: warningColor.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: warningColor.withValues(alpha: 0.35)),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.cloud_off_rounded,
-                  size: 16,
-                  color: warningColor,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${downBoards.length} ${downBoards.length == 1 ? 'portal' : 'portals'} unreachable ($names$extraCount) • Showing cached notices',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+    return Tooltip(
+      message: allHealthy
+          ? 'All ${health.totalBoards} portals healthy — tap for details'
+          : '$degradedCount ${degradedCount == 1 ? 'portal' : 'portals'} degraded — tap for details',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.35), width: 0.9),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (allHealthy)
+                Icon(Icons.check_circle_rounded, size: 14, color: color)
+              else
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
+              const SizedBox(width: 5),
+              Text(
+                allHealthy
+                    ? '${health.healthyBoards}/${health.totalBoards}'
+                    : '$degradedCount',
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -116,7 +108,7 @@ class PortalHealthSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Government Portal Health',
+                      'Government Portal Status',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -141,11 +133,14 @@ class PortalHealthSheet extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final board = boards[index];
                     final statusColor =
-                        board.healthy ? scheme.secondary : scheme.error;
+                        board.healthy ? scheme.secondary : scheme.tertiary;
                     final lastSuccess = board.lastSuccess != null &&
                             board.lastSuccess!.isNotEmpty
                         ? DateFormatter.formatSyncTimestamp(board.lastSuccess!)
                         : 'Never';
+                    final lastChecked = board.lastChecked.isNotEmpty
+                        ? DateFormatter.formatSyncTimestamp(board.lastChecked)
+                        : 'Unknown';
 
                     return Card(
                       child: Padding(
@@ -173,7 +168,7 @@ class PortalHealthSheet extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  board.healthy ? 'Online' : 'Unreachable',
+                                  board.healthy ? 'Healthy' : 'Degraded',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: statusColor,
                                     fontWeight: FontWeight.w700,
@@ -184,12 +179,26 @@ class PortalHealthSheet extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               board.healthy
-                                  ? 'Fetched ${board.noticesFetched} notices in ${(board.durationMs / 1000).toStringAsFixed(1)}s'
+                                  ? 'Fetched ${board.noticesFetched} notices in ${(board.durationMs / 1000).toStringAsFixed(1)}s • Synced $lastChecked${board.sslFallback ? ' • SSL fallback' : ''}'
                                   : '${board.shortError} • Last success: $lastSuccess',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
+                            if (!board.healthy &&
+                                board.error != null &&
+                                board.error!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                board.error!.trim(),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant
+                                      .withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
                             if (board.url.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Align(

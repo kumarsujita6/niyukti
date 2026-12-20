@@ -98,6 +98,11 @@ def _build_classified_notice(raw: dict[str, Any], scraped_at: str) -> dict[str, 
     return {
         "id": str(raw["id"]),
         "title": str(raw.get("title", "")),
+        "clean_title": tags["clean_title"],
+        "ref_number": tags["ref_number"],
+        "notice_type": tags["notice_type"],
+        "is_corrigendum": tags["is_corrigendum"],
+        "deadline_date": tags["deadline_date"],
         "url": str(raw.get("url", "")),
         "region": tags["region"],
         "board": tags["board"],
@@ -111,6 +116,27 @@ def _build_classified_notice(raw: dict[str, Any], scraped_at: str) -> dict[str, 
         "source_section": str(raw.get("source_section", "")),
         "extra": str(raw.get("extra", "")),
     }
+
+
+_ENRICHED_FIELDS = ("clean_title", "ref_number", "notice_type", "is_corrigendum", "deadline_date")
+
+
+def _ensure_enriched_notice(item: dict[str, Any]) -> dict[str, Any]:
+    """Backfill v2 structured fields on cached historical notices without dropping existing data."""
+    if all(key in item for key in _ENRICHED_FIELDS) and item.get("clean_title"):
+        return item
+    tags = classify_notice(
+        title=str(item.get("title", "")),
+        board=str(item.get("board", "")),
+        region=str(item.get("region", "")),
+        source_section=str(item.get("source_section", "")),
+        extra=str(item.get("extra", "")),
+    )
+    enriched = dict(item)
+    for key in _ENRICHED_FIELDS:
+        if key not in enriched or (key == "clean_title" and not enriched.get(key)):
+            enriched[key] = tags[key]
+    return enriched
 
 
 def merge_and_diff_notices(
@@ -151,7 +177,7 @@ def merge_and_diff_notices(
     for item in existing_notices:
         notice_id = str(item.get("id", ""))
         if notice_id and notice_id not in merged_by_id:
-            merged_by_id[notice_id] = item
+            merged_by_id[notice_id] = _ensure_enriched_notice(item)
 
     merged_list = list(merged_by_id.values())
     merged_list.sort(
@@ -272,6 +298,7 @@ def run_pipeline(
     for outcome in outcomes:
         prev = previous_statuses.get(outcome.board, {})
         last_success = outcome.last_checked if outcome.healthy else prev.get("last_success")
+        last_error_at = prev.get("last_error_at") if outcome.healthy else outcome.last_checked
         if outcome.healthy:
             healthy_count += 1
         board_statuses[outcome.board] = {
@@ -283,6 +310,7 @@ def run_pipeline(
             "healthy": outcome.healthy,
             "last_checked": outcome.last_checked,
             "last_success": last_success,
+            "last_error_at": last_error_at,
             "notices_fetched": len(outcome.notices),
             "new_notices": new_by_board.get(outcome.board, 0),
             "duration_ms": outcome.duration_ms,

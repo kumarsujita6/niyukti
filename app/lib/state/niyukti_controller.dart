@@ -35,26 +35,23 @@ class NiyuktiController extends ChangeNotifier {
   PortalHealthSummary? _health;
   String? _lastSyncedAt;
   List<Notice> _savedNotices = const [];
+  Set<String> _readIds = <String>{};
 
   bool _isRefreshing = false;
   bool _isSyncingTopics = false;
   bool _isCheckingUpdates = false;
   String? _syncError;
   String? _topicSyncWarning;
-  String _appVersion = '1.0.0';
+  String _appVersion = '2.0.0';
 
   AppRelease? _availableUpdate;
   String? _dismissedUpdateTag;
   UpdateCheckResult? _lastUpdateResult;
 
-  // Quick filters for "For You" tab
-  String? _forYouBoardFilter;
-  String? _forYouCategoryFilter;
-  String _forYouSearchQuery = '';
-
   // Quick filters for "All Notices" tab
   String? _allBoardFilter;
   String? _allCategoryFilter;
+  String? _allQualificationFilter;
   String _allSearchQuery = '';
 
   // Push notification callbacks for UI snackbars / deep links
@@ -68,6 +65,12 @@ class NiyuktiController extends ChangeNotifier {
   PortalHealthSummary? get health => _health;
   String? get lastSyncedAt => _lastSyncedAt;
   List<Notice> get savedNotices => _savedNotices;
+  Set<String> get readIds => Set.unmodifiable(_readIds);
+
+  bool isRead(String noticeId) => _readIds.contains(noticeId);
+
+  int get forYouUnreadCount =>
+      forYouBaseNotices.where((n) => !_readIds.contains(n.id)).length;
 
   bool get isRefreshing => _isRefreshing;
   bool get isSyncingTopics => _isSyncingTopics;
@@ -89,12 +92,9 @@ class NiyuktiController extends ChangeNotifier {
 
   UpdateCheckResult? get lastUpdateResult => _lastUpdateResult;
 
-  String? get forYouBoardFilter => _forYouBoardFilter;
-  String? get forYouCategoryFilter => _forYouCategoryFilter;
-  String get forYouSearchQuery => _forYouSearchQuery;
-
   String? get allBoardFilter => _allBoardFilter;
   String? get allCategoryFilter => _allCategoryFilter;
+  String? get allQualificationFilter => _allQualificationFilter;
   String get allSearchQuery => _allSearchQuery;
 
   Stream<IncomingPushNotice> get foregroundBannerStream =>
@@ -125,20 +125,14 @@ class NiyuktiController extends ChangeNotifier {
     }).toList(growable: false);
   }
 
-  List<Notice> get forYouFilteredNotices {
-    return _applyFeedFilters(
-      source: forYouBaseNotices,
-      boardFilter: _forYouBoardFilter,
-      categoryFilter: _forYouCategoryFilter,
-      searchQuery: _forYouSearchQuery,
-    );
-  }
+  List<Notice> get forYouFilteredNotices => forYouBaseNotices;
 
   List<Notice> get allFilteredNotices {
     return _applyFeedFilters(
       source: _notices,
       boardFilter: _allBoardFilter,
       categoryFilter: _allCategoryFilter,
+      qualificationFilter: _allQualificationFilter,
       searchQuery: _allSearchQuery,
     );
   }
@@ -147,11 +141,16 @@ class NiyuktiController extends ChangeNotifier {
     required List<Notice> source,
     required String? boardFilter,
     required String? categoryFilter,
+    required String? qualificationFilter,
     required String searchQuery,
   }) {
     return source.where((notice) {
       if (boardFilter != null && notice.board != boardFilter) return false;
       if (categoryFilter != null && notice.category != categoryFilter) {
+        return false;
+      }
+      if (qualificationFilter != null &&
+          !notice.allQualifications.contains(qualificationFilter)) {
         return false;
       }
       if (searchQuery.trim().isNotEmpty && !notice.matchesSearch(searchQuery)) {
@@ -164,6 +163,7 @@ class NiyuktiController extends ChangeNotifier {
   Future<void> initialize({bool triggerBackgroundSync = true}) async {
     _preferences = storage.readPreferences();
     _savedNotices = storage.readSavedNotices();
+    _readIds = storage.readReadIds();
     _dismissedUpdateTag = storage.readDismissedUpdateTag();
 
     final cached = repository.loadCachedSnapshot();
@@ -174,7 +174,7 @@ class NiyuktiController extends ChangeNotifier {
     try {
       _appVersion = await updateChecker.getCurrentVersion();
     } catch (_) {
-      _appVersion = '1.0.0';
+      _appVersion = '2.0.0';
     }
 
     await notifications.initialize();
@@ -227,11 +227,14 @@ class NiyuktiController extends ChangeNotifier {
     var changed = false;
     final updated = _savedNotices.map((saved) {
       final latest = byId[saved.id];
-      if (latest != null && latest.url == saved.url && latest.title == saved.title) {
-        return latest;
-      }
       if (latest != null) {
-        changed = true;
+        if (latest.url != saved.url ||
+            latest.title != saved.title ||
+            latest.displayTitle != saved.displayTitle ||
+            latest.refNumber != saved.refNumber ||
+            latest.deadlineDate != saved.deadlineDate) {
+          changed = true;
+        }
         return latest;
       }
       return saved;
@@ -242,6 +245,30 @@ class NiyuktiController extends ChangeNotifier {
       await storage.saveBookmarkedNotices(_savedNotices);
     }
   }
+
+  Future<void> markAsRead(String noticeId) async {
+    if (noticeId.isEmpty || _readIds.contains(noticeId)) return;
+    _readIds = {..._readIds, noticeId};
+    await storage.saveReadIds(_readIds);
+    _safeNotify();
+  }
+
+  Future<void> markAllAsRead(Iterable<String> noticeIds) async {
+    final next = Set<String>.from(_readIds);
+    var changed = false;
+    for (final id in noticeIds) {
+      if (id.isNotEmpty && next.add(id)) {
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _readIds = next;
+    await storage.saveReadIds(_readIds);
+    _safeNotify();
+  }
+
+  Future<void> markForYouAllRead() =>
+      markAllAsRead(forYouBaseNotices.map((n) => n.id));
 
   Future<void> toggleSaved(Notice notice) async {
     final next = List<Notice>.from(_savedNotices);
@@ -310,16 +337,6 @@ class NiyuktiController extends ChangeNotifier {
       selectedCategories: categories ?? _preferences.selectedCategories,
     );
 
-    // Clear quick filter if it no longer exists in selected boards/categories.
-    if (_forYouBoardFilter != null &&
-        !_preferences.selectedBoards.contains(_forYouBoardFilter)) {
-      _forYouBoardFilter = null;
-    }
-    if (_forYouCategoryFilter != null &&
-        !_preferences.selectedCategories.contains(_forYouCategoryFilter)) {
-      _forYouCategoryFilter = null;
-    }
-
     await storage.savePreferences(_preferences);
     _safeNotify();
     await _syncFcmTopics();
@@ -374,35 +391,18 @@ class NiyuktiController extends ChangeNotifier {
     _safeNotify();
   }
 
-  void setForYouFilters({
-    String? boardFilter,
-    bool updateBoard = false,
-    String? categoryFilter,
-    bool updateCategory = false,
-    String? searchQuery,
-  }) {
-    if (updateBoard) _forYouBoardFilter = boardFilter;
-    if (updateCategory) _forYouCategoryFilter = categoryFilter;
-    if (searchQuery != null) _forYouSearchQuery = searchQuery;
-    _safeNotify();
-  }
-
-  void clearForYouFilters() {
-    _forYouBoardFilter = null;
-    _forYouCategoryFilter = null;
-    _forYouSearchQuery = '';
-    _safeNotify();
-  }
-
   void setAllNoticesFilters({
     String? boardFilter,
     bool updateBoard = false,
     String? categoryFilter,
     bool updateCategory = false,
+    String? qualificationFilter,
+    bool updateQualification = false,
     String? searchQuery,
   }) {
     if (updateBoard) _allBoardFilter = boardFilter;
     if (updateCategory) _allCategoryFilter = categoryFilter;
+    if (updateQualification) _allQualificationFilter = qualificationFilter;
     if (searchQuery != null) _allSearchQuery = searchQuery;
     _safeNotify();
   }
@@ -410,6 +410,7 @@ class NiyuktiController extends ChangeNotifier {
   void clearAllNoticesFilters() {
     _allBoardFilter = null;
     _allCategoryFilter = null;
+    _allQualificationFilter = null;
     _allSearchQuery = '';
     _safeNotify();
   }

@@ -1,4 +1,4 @@
-"""Abstract base scraper with retries, timeouts, and SSL fallback handling."""
+"""Abstract base scraper powered by the resilient curl_cffi HTTP client."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import hashlib
 import html
 import logging
 import re
-import ssl
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -14,18 +13,14 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urljoin
 
-import requests
-import urllib3
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
+from scraper.boards.http_client import (
+    DEFAULT_BACKOFF_FACTOR,
+    DEFAULT_MAX_ATTEMPTS,
+    DEFAULT_TIMEOUT,
+    ResilientHttpClient,
+)
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/125.0.0.0 Safari/537.36"
-)
 
 DATE_FORMATS = (
     "%d %b - %Y",
@@ -119,23 +114,6 @@ def build_notice_id(
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
-class RelaxedTLSAdapter(HTTPAdapter):
-    """HTTPAdapter with relaxed SSL verification and legacy TLS cipher fallback."""
-
-    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        try:
-            ctx.set_ciphers("DEFAULT:@SECLEVEL=1")
-        except ssl.SSLError:
-            pass
-        if hasattr(ssl, "OP_LEGACY_SERVER_CONNECT"):
-            ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
-        kwargs["ssl_context"] = ctx
-        super().init_poolmanager(*args, **kwargs)
-
-
 @dataclass
 class ScrapeOutcome:
     """Result returned by running a single board scraper safely."""
@@ -154,7 +132,7 @@ class ScrapeOutcome:
 
 
 class BaseScraper(ABC):
-    """Abstract base scraper providing resilient HTTP requests and SSL fallback."""
+    """Abstract base scraper providing resilient curl_cffi HTTP requests and SSL fallback."""
 
     board_id: str = ""
     board_name: str = ""
@@ -163,115 +141,40 @@ class BaseScraper(ABC):
 
     def __init__(
         self,
-        timeout: float | tuple[float, float] = (10.0, 20.0),
-        max_retries: int = 3,
-        backoff_factor: float = 1.0,
+        timeout: float | tuple[float, float] = DEFAULT_TIMEOUT,
+        max_retries: int | None = None,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+        backoff_factor: float = DEFAULT_BACKOFF_FACTOR,
+        http_client: ResilientHttpClient | None = None,
     ) -> None:
         if not self.board_id or not self.base_url:
             raise ValueError("Scraper subclasses must define board_id and base_url.")
+        resolved_attempts = (max_retries + 1) if max_retries is not None else max_attempts
         self.timeout = timeout
-        self.max_retries = max_retries
+        self.max_attempts = max(1, resolved_attempts)
         self.backoff_factor = backoff_factor
-        self._ssl_fallback_used = False
-        self._strict_session = self._build_session(relaxed_tls=False)
-        self._fallback_session: requests.Session | None = None
-
-    def _build_session(self, relaxed_tls: bool = False) -> requests.Session:
-        session = requests.Session()
-        session.headers.update(
-            {
-                "User-Agent": DEFAULT_USER_AGENT,
-                "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
-                "Connection": "keep-alive",
-            }
-        )
-        retry_cfg = Retry(
-            total=None,
-            connect=0,
-            read=0,
-            other=0,
-            status=self.max_retries,
+        self.http_client = http_client or ResilientHttpClient(
+            label=self.board_id,
+            timeout=self.timeout,
+            max_attempts=self.max_attempts,
             backoff_factor=self.backoff_factor,
-            status_forcelist=(429, 500, 502, 503, 504),
-            allowed_methods=frozenset({"GET", "HEAD", "OPTIONS"}),
-            respect_retry_after_header=True,
-            raise_on_status=False,
         )
-        adapter = RelaxedTLSAdapter(max_retries=retry_cfg) if relaxed_tls else HTTPAdapter(max_retries=retry_cfg)
-        session.mount("https://", adapter)
-        session.mount("http://", HTTPAdapter(max_retries=retry_cfg))
-        return session
 
-    def _get_fallback_session(self) -> requests.Session:
-        if self._fallback_session is None:
-            self._fallback_session = self._build_session(relaxed_tls=True)
-        return self._fallback_session
+    @property
+    def _ssl_fallback_used(self) -> bool:
+        return self.http_client.ssl_fallback_used
 
-    def request(
-        self,
-        method: str,
-        url: str,
-        **kwargs: Any,
-    ) -> requests.Response:
-        """Execute an HTTP request with timeouts, retries, and SSL verification fallback."""
-        kwargs.setdefault("timeout", self.timeout)
-        last_exc: Exception | None = None
+    @_ssl_fallback_used.setter
+    def _ssl_fallback_used(self, value: bool) -> None:
+        self.http_client.ssl_fallback_used = value
 
-        for attempt in range(self.max_retries + 1):
-            try:
-                if self._ssl_fallback_used:
-                    resp = self._request_relaxed(method, url, **kwargs)
-                else:
-                    resp = self._strict_session.request(method, url, **kwargs)
-                resp.raise_for_status()
-                return resp
-            except requests.exceptions.SSLError as ssl_err:
-                last_exc = ssl_err
-                if not self._ssl_fallback_used:
-                    logger.warning(
-                        "[%s] SSL verification failed for %s (%s); retrying with relaxed SSL fallback.",
-                        self.board_id,
-                        url,
-                        ssl_err,
-                    )
-                    self._ssl_fallback_used = True
-                    try:
-                        resp = self._request_relaxed(method, url, **kwargs)
-                        resp.raise_for_status()
-                        return resp
-                    except requests.exceptions.RequestException as fallback_err:
-                        last_exc = fallback_err
-            except requests.exceptions.RequestException as req_err:
-                last_exc = req_err
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        """Execute an HTTP request through the resilient HTTP client."""
+        return self.http_client.request(method, url, **kwargs)
 
-            if attempt < self.max_retries:
-                sleep_seconds = self.backoff_factor * (2**attempt)
-                logger.warning(
-                    "[%s] Request failed (%s %s, attempt %d/%d): %s; retrying in %.1fs.",
-                    self.board_id,
-                    method,
-                    url,
-                    attempt + 1,
-                    self.max_retries + 1,
-                    last_exc,
-                    sleep_seconds,
-                )
-                time.sleep(sleep_seconds)
-
-        assert last_exc is not None
-        raise last_exc
-
-    def _request_relaxed(self, method: str, url: str, **kwargs: Any) -> requests.Response:
-        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-        session = self._get_fallback_session()
-        req_kwargs = dict(kwargs)
-        req_kwargs["verify"] = False
-        return session.request(method, url, **req_kwargs)
-
-    def get(self, url: str, **kwargs: Any) -> requests.Response:
-        """Perform an HTTP GET request with retry and SSL fallback support."""
-        return self.request("GET", url, **kwargs)
+    def get(self, url: str, **kwargs: Any) -> Any:
+        """Perform an HTTP GET request with Chrome impersonation, retry, and SSL fallback."""
+        return self.http_client.get(url, **kwargs)
 
     def resolve_url(self, href: str | None, page_url: str | None = None) -> str:
         """Resolve a relative href to an absolute official URL, ignoring JS pseudo-links."""
@@ -326,7 +229,7 @@ class BaseScraper(ABC):
         """Execute fetch_notices safely and return health metadata + notices."""
         started = time.monotonic()
         checked_at = utc_now_iso()
-        self._ssl_fallback_used = False
+        self.http_client.reset_run_state()
         try:
             notices = self.fetch_notices()
             duration_ms = int((time.monotonic() - started) * 1000)
@@ -340,7 +243,7 @@ class BaseScraper(ABC):
                 last_checked=checked_at,
                 notices=notices,
                 duration_ms=duration_ms,
-                ssl_fallback=self._ssl_fallback_used,
+                ssl_fallback=self.http_client.ssl_fallback_used,
                 error=None,
             )
         except Exception as exc:
@@ -356,6 +259,6 @@ class BaseScraper(ABC):
                 last_checked=checked_at,
                 notices=[],
                 duration_ms=duration_ms,
-                ssl_fallback=self._ssl_fallback_used,
+                ssl_fallback=self.http_client.ssl_fallback_used,
                 error=f"{type(exc).__name__}: {exc}",
             )

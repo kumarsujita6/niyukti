@@ -6,6 +6,7 @@ import '../services/link_launcher_service.dart';
 import '../state/niyukti_controller.dart';
 import '../utils/date_formatter.dart';
 import '../widgets/notice_card.dart';
+import '../widgets/notice_detail_sheet.dart';
 import '../widgets/portal_health_sheet.dart';
 import '../widgets/update_dialog.dart';
 
@@ -28,20 +29,20 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
-  late final TextEditingController _searchController;
+  TextEditingController? _searchController;
 
   @override
   void initState() {
     super.initState();
-    final initialQuery = widget.personalized
-        ? widget.controller.forYouSearchQuery
-        : widget.controller.allSearchQuery;
-    _searchController = TextEditingController(text: initialQuery);
+    if (!widget.personalized) {
+      _searchController =
+          TextEditingController(text: widget.controller.allSearchQuery);
+    }
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _searchController?.dispose();
     super.dispose();
   }
 
@@ -57,7 +58,16 @@ class _FeedScreenState extends State<FeedScreen> {
     }
   }
 
-  Future<void> _openNotice(Notice notice) async {
+  Future<void> _openDetail(Notice notice) async {
+    await NoticeDetailSheet.show(
+      context,
+      notice: notice,
+      controller: widget.controller,
+    );
+  }
+
+  Future<void> _openOfficial(Notice notice) async {
+    await widget.controller.markAsRead(notice.id);
     final opened = await LinkLauncherService.openUrl(
       notice.url,
       forceExternal: widget.controller.preferences.openInExternalBrowser,
@@ -71,6 +81,20 @@ class _FeedScreenState extends State<FeedScreen> {
     );
   }
 
+  Future<void> _markAllForYouRead() async {
+    final unread = widget.controller.forYouUnreadCount;
+    if (unread == 0) return;
+    await widget.controller.markForYouAllRead();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Marked $unread ${unread == 1 ? 'notice' : 'notices'} as read',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
@@ -78,45 +102,18 @@ class _FeedScreenState extends State<FeedScreen> {
     final scheme = theme.colorScheme;
 
     final notices = widget.personalized
-        ? ctrl.forYouFilteredNotices
+        ? ctrl.forYouBaseNotices
         : ctrl.allFilteredNotices;
-    final activeBoard = widget.personalized
-        ? ctrl.forYouBoardFilter
-        : ctrl.allBoardFilter;
-    final activeCategory = widget.personalized
-        ? ctrl.forYouCategoryFilter
-        : ctrl.allCategoryFilter;
-    final searchQuery =
-        widget.personalized ? ctrl.forYouSearchQuery : ctrl.allSearchQuery;
-
-    if (_searchController.text != searchQuery) {
-      _searchController.value = TextEditingValue(
-        text: searchQuery,
-        selection: TextSelection.collapsed(offset: searchQuery.length),
-      );
-    }
-
-    final availableBoardIds = widget.personalized
-        ? ctrl.preferences.selectedBoards.toList()
-        : ctrl.boardCatalog
-            .expand((g) => g.boards)
-            .map((b) => b.id)
-            .toList();
-    availableBoardIds.sort();
-
-    final availableCategories = widget.personalized
-        ? BoardCatalog.categories
-            .where((c) => ctrl.preferences.selectedCategories.contains(c.id))
-            .toList(growable: false)
-        : BoardCatalog.categories;
-
-    final hasActiveFilters = activeBoard != null ||
-        activeCategory != null ||
-        searchQuery.trim().isNotEmpty;
+    final unreadCount = widget.personalized ? ctrl.forYouUnreadCount : 0;
 
     final syncLabel = ctrl.lastSyncedAt != null
         ? 'Synced ${DateFormatter.formatSyncTimestamp(ctrl.lastSyncedAt!)}'
         : 'Offline cache';
+    final subtitleText = widget.personalized
+        ? (unreadCount > 0
+            ? '${notices.length} notices • $unreadCount unread • $syncLabel'
+            : '${notices.length} ${notices.length == 1 ? 'notice' : 'notices'} • $syncLabel')
+        : '${notices.length} ${notices.length == 1 ? 'notice' : 'notices'} • $syncLabel';
 
     return Scaffold(
       appBar: AppBar(
@@ -125,18 +122,34 @@ class _FeedScreenState extends State<FeedScreen> {
           children: [
             Text(widget.personalized ? 'For You' : 'All Notices'),
             Text(
-              '${notices.length} ${notices.length == 1 ? 'notice' : 'notices'} • $syncLabel',
+              subtitleText,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
         actions: [
+          if (widget.personalized)
+            IconButton(
+              tooltip: 'Mark all read',
+              onPressed: unreadCount > 0 ? _markAllForYouRead : null,
+              icon: const Icon(Icons.done_all_rounded),
+            ),
+          if (ctrl.health != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: PortalHealthPill(
+                health: ctrl.health!,
+                onTap: () => PortalHealthSheet.show(context, ctrl.health!),
+              ),
+            ),
           if (ctrl.isRefreshing)
             const Padding(
-              padding: EdgeInsets.only(right: 16),
+              padding: EdgeInsets.symmetric(horizontal: 14),
               child: SizedBox(
                 width: 18,
                 height: 18,
@@ -163,118 +176,7 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
               onDismiss: ctrl.dismissUpdateBanner,
             ),
-          if (ctrl.health != null && ctrl.health!.hasUnreachableBoards)
-            PortalHealthBanner(
-              health: ctrl.health!,
-              onTap: () => PortalHealthSheet.show(context, ctrl.health!),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                if (widget.personalized) {
-                  ctrl.setForYouFilters(searchQuery: value);
-                } else {
-                  ctrl.setAllNoticesFilters(searchQuery: value);
-                }
-              },
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search notices, exams, boards...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                suffixIcon: searchQuery.isNotEmpty
-                    ? IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          if (widget.personalized) {
-                            ctrl.setForYouFilters(searchQuery: '');
-                          } else {
-                            ctrl.setAllNoticesFilters(searchQuery: '');
-                          }
-                        },
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                      )
-                    : null,
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                if (hasActiveFilters) ...[
-                  ActionChip(
-                    avatar: const Icon(Icons.clear_all_rounded, size: 16),
-                    label: const Text('Reset'),
-                    onPressed: () {
-                      _searchController.clear();
-                      if (widget.personalized) {
-                        ctrl.clearForYouFilters();
-                      } else {
-                        ctrl.clearAllNoticesFilters();
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                ...availableBoardIds.map((boardId) {
-                  final selected = activeBoard == boardId;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: selected,
-                      showCheckmark: false,
-                      label: Text(BoardCatalog.boardShortLabel(boardId)),
-                      onSelected: (isSelected) {
-                        final next = isSelected ? boardId : null;
-                        if (widget.personalized) {
-                          ctrl.setForYouFilters(
-                            boardFilter: next,
-                            updateBoard: true,
-                          );
-                        } else {
-                          ctrl.setAllNoticesFilters(
-                            boardFilter: next,
-                            updateBoard: true,
-                          );
-                        }
-                      },
-                    ),
-                  );
-                }),
-                ...availableCategories.map((cat) {
-                  final selected = activeCategory == cat.id;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: selected,
-                      showCheckmark: false,
-                      label: Text(cat.shortLabel),
-                      onSelected: (isSelected) {
-                        final next = isSelected ? cat.id : null;
-                        if (widget.personalized) {
-                          ctrl.setForYouFilters(
-                            categoryFilter: next,
-                            updateCategory: true,
-                          );
-                        } else {
-                          ctrl.setAllNoticesFilters(
-                            categoryFilter: next,
-                            updateCategory: true,
-                          );
-                        }
-                      },
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
+          if (!widget.personalized) _buildAllNoticesFilters(context),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _onRefresh,
@@ -282,42 +184,322 @@ class _FeedScreenState extends State<FeedScreen> {
                   ? _EmptyFeedView(
                       personalized: widget.personalized,
                       hasAnyNotices: ctrl.allNotices.isNotEmpty,
-                      hasActiveFilters: hasActiveFilters,
+                      hasActiveFilters: !widget.personalized && _hasAllFilters(),
                       isRefreshing: ctrl.isRefreshing,
                       onRetry: _onRefresh,
-                      onClearFilters: () {
-                        _searchController.clear();
-                        if (widget.personalized) {
-                          ctrl.clearForYouFilters();
-                        } else {
-                          ctrl.clearAllNoticesFilters();
-                        }
-                      },
+                      onClearFilters: _resetAllFilters,
                       onBrowseAll: widget.onNavigateToAllNotices,
                       onEditPreferences: widget.onNavigateToSettings,
                     )
-                  : ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: notices.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final notice = notices[index];
-                        return NoticeCard(
-                          notice: notice,
-                          isSaved: ctrl.isSaved(notice.id),
-                          onTap: () => _openNotice(notice),
-                          onToggleSave: () => ctrl.toggleSaved(notice),
-                          onShare: () =>
-                              LinkLauncherService.shareNotice(notice),
-                        );
-                      },
-                    ),
+                  : (widget.personalized
+                      ? _buildGroupedForYouList(context, notices)
+                      : _buildFlatAllList(context, notices)),
             ),
           ),
         ],
       ),
     );
+  }
+
+  bool _hasAllFilters() {
+    final ctrl = widget.controller;
+    return ctrl.allBoardFilter != null ||
+        ctrl.allCategoryFilter != null ||
+        ctrl.allQualificationFilter != null ||
+        ctrl.allSearchQuery.trim().isNotEmpty;
+  }
+
+  void _resetAllFilters() {
+    _searchController?.clear();
+    widget.controller.clearAllNoticesFilters();
+  }
+
+  Widget _buildAllNoticesFilters(BuildContext context) {
+    final ctrl = widget.controller;
+    final scheme = Theme.of(context).colorScheme;
+    final searchCtrl = _searchController!;
+    final searchQuery = ctrl.allSearchQuery;
+
+    if (searchCtrl.text != searchQuery) {
+      searchCtrl.value = TextEditingValue(
+        text: searchQuery,
+        selection: TextSelection.collapsed(offset: searchQuery.length),
+      );
+    }
+
+    final availableBoardIds = ctrl.boardCatalog
+        .expand((g) => g.boards)
+        .map((b) => b.id)
+        .toList()
+      ..sort();
+    final hasActiveFilters = _hasAllFilters();
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: TextField(
+            controller: searchCtrl,
+            onChanged: (value) => ctrl.setAllNoticesFilters(searchQuery: value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search exams, ref no., boards...',
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              suffixIcon: searchQuery.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        searchCtrl.clear();
+                        ctrl.setAllNoticesFilters(searchQuery: '');
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    )
+                  : null,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 38,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              if (hasActiveFilters) ...[
+                ActionChip(
+                  avatar: const Icon(Icons.clear_all_rounded, size: 16),
+                  label: const Text('Reset'),
+                  onPressed: _resetAllFilters,
+                ),
+                const SizedBox(width: 8),
+              ],
+              ...availableBoardIds.map((boardId) {
+                final selected = ctrl.allBoardFilter == boardId;
+                final boardHealth = ctrl.health?.boards[boardId];
+                final dotColor = boardHealth == null
+                    ? null
+                    : (boardHealth.healthy ? scheme.secondary : scheme.tertiary);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    selected: selected,
+                    showCheckmark: false,
+                    avatar: dotColor == null
+                        ? null
+                        : Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: dotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                    label: Text(BoardCatalog.boardShortLabel(boardId)),
+                    onSelected: (isSelected) => ctrl.setAllNoticesFilters(
+                      boardFilter: isSelected ? boardId : null,
+                      updateBoard: true,
+                    ),
+                  ),
+                );
+              }),
+              ...BoardCatalog.categories.map((cat) {
+                final selected = ctrl.allCategoryFilter == cat.id;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    selected: selected,
+                    showCheckmark: false,
+                    label: Text(cat.shortLabel),
+                    onSelected: (isSelected) => ctrl.setAllNoticesFilters(
+                      categoryFilter: isSelected ? cat.id : null,
+                      updateCategory: true,
+                    ),
+                  ),
+                );
+              }),
+              ...BoardCatalog.qualifications.map((qual) {
+                final selected = ctrl.allQualificationFilter == qual.id;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    selected: selected,
+                    showCheckmark: false,
+                    label: Text(qual.shortLabel),
+                    onSelected: (isSelected) => ctrl.setAllNoticesFilters(
+                      qualificationFilter: isSelected ? qual.id : null,
+                      updateQualification: true,
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _buildGroupedForYouList(BuildContext context, List<Notice> notices) {
+    final ctrl = widget.controller;
+    final now = DateTime.now();
+    final buckets = <NoticeDateBucket, List<Notice>>{
+      NoticeDateBucket.today: [],
+      NoticeDateBucket.thisWeek: [],
+      NoticeDateBucket.earlier: [],
+    };
+    for (final notice in notices) {
+      final bucket = DateFormatter.bucketForNotice(
+        publishedAt: notice.publishedAt,
+        publishedDate: notice.publishedDate,
+        scrapedAt: notice.scrapedAt,
+        now: now,
+      );
+      buckets[bucket]!.add(notice);
+    }
+
+    final nonEmptyBuckets = [
+      NoticeDateBucket.today,
+      NoticeDateBucket.thisWeek,
+      NoticeDateBucket.earlier,
+    ].where((b) => buckets[b]!.isNotEmpty).toList(growable: false);
+
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        for (final bucket in nonEmptyBuckets)
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _StickySectionHeaderDelegate(
+                  label: DateFormatter.bucketLabel(bucket),
+                  count: buckets[bucket]!.length,
+                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                sliver: SliverList.separated(
+                  itemCount: buckets[bucket]!.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final notice = buckets[bucket]![index];
+                    return NoticeCard(
+                      notice: notice,
+                      isSaved: ctrl.isSaved(notice.id),
+                      isRead: ctrl.isRead(notice.id),
+                      onTap: () => _openDetail(notice),
+                      onToggleSave: () => ctrl.toggleSaved(notice),
+                      onShare: () => LinkLauncherService.shareNotice(notice),
+                      onOpenOfficial: () => _openOfficial(notice),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
+      ],
+    );
+  }
+
+  Widget _buildFlatAllList(BuildContext context, List<Notice> notices) {
+    final ctrl = widget.controller;
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      itemCount: notices.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final notice = notices[index];
+        return NoticeCard(
+          notice: notice,
+          isSaved: ctrl.isSaved(notice.id),
+          isRead: ctrl.isRead(notice.id),
+          onTap: () => _openDetail(notice),
+          onToggleSave: () => ctrl.toggleSaved(notice),
+          onShare: () => LinkLauncherService.shareNotice(notice),
+          onOpenOfficial: () => _openOfficial(notice),
+        );
+      },
+    );
+  }
+}
+
+class _StickySectionHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _StickySectionHeaderDelegate({
+    required this.label,
+    required this.count,
+    required this.backgroundColor,
+  });
+
+  final String label;
+  final int count;
+  final Color backgroundColor;
+
+  @override
+  double get minExtent => 36;
+
+  @override
+  double get maxExtent => 36;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      color: backgroundColor,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$count',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontSize: 10,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Divider(
+              height: 1,
+              color: scheme.outlineVariant.withValues(alpha: 0.65),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickySectionHeaderDelegate oldDelegate) {
+    return oldDelegate.label != label ||
+        oldDelegate.count != count ||
+        oldDelegate.backgroundColor != backgroundColor;
   }
 }
 

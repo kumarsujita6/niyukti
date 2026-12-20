@@ -1,3 +1,9 @@
+enum NoticeDateBucket {
+  today,
+  thisWeek,
+  earlier,
+}
+
 class DateFormatter {
   DateFormatter._();
 
@@ -44,7 +50,38 @@ class DateFormatter {
         tryParseIsoOrDate(scrapedAt);
   }
 
-  /// Format a notice's date cleanly (e.g., "Today", "1d ago", or "16 Dec 2026").
+  static NoticeDateBucket bucketForNotice({
+    required String publishedAt,
+    required String publishedDate,
+    required String scrapedAt,
+    DateTime? now,
+  }) {
+    final refNow = now ?? DateTime.now();
+    final dt = parseNoticeDate(
+      publishedAt: publishedAt,
+      publishedDate: publishedDate,
+      scrapedAt: scrapedAt,
+    );
+    if (dt == null) return NoticeDateBucket.earlier;
+
+    final today = DateTime(refNow.year, refNow.month, refNow.day);
+    final noticeDay = DateTime(dt.year, dt.month, dt.day);
+    final diffDays = today.difference(noticeDay).inDays;
+
+    if (diffDays <= 0) return NoticeDateBucket.today;
+    if (diffDays <= 6) return NoticeDateBucket.thisWeek;
+    return NoticeDateBucket.earlier;
+  }
+
+  static String bucketLabel(NoticeDateBucket bucket) {
+    return switch (bucket) {
+      NoticeDateBucket.today => 'Today',
+      NoticeDateBucket.thisWeek => 'This Week',
+      NoticeDateBucket.earlier => 'Earlier',
+    };
+  }
+
+  /// Format a notice's date cleanly (e.g., "2h ago", "Yesterday", "6d ago", or "16 Dec 2026").
   static String formatNoticeDate({
     required String publishedAt,
     required String publishedDate,
@@ -79,6 +116,18 @@ class DateFormatter {
     if (diffDays > 1 && diffDays <= 6) return '${diffDays}d ago';
 
     return '${dt.day.toString().padLeft(2, '0')} ${_months[dt.month - 1]} ${dt.year}';
+  }
+
+  static String formatIsoDateReadable(String raw) {
+    final dt = tryParseIsoOrDate(raw);
+    if (dt == null) return raw;
+    return '${dt.day.toString().padLeft(2, '0')} ${_months[dt.month - 1]} ${dt.year}';
+  }
+
+  static String? formatDeadlinePill(int? daysRemaining) {
+    if (daysRemaining == null || daysRemaining < 0) return null;
+    if (daysRemaining == 0) return 'Ends today';
+    return 'Ends in ${daysRemaining}d';
   }
 
   static String formatSyncTimestamp(String raw, {DateTime? now}) {

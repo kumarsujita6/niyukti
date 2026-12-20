@@ -14,15 +14,28 @@ import 'package:niyukti/state/niyukti_controller.dart';
 import 'package:niyukti/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+String _isoToday(int offsetDays) {
+  final d = DateTime.now().add(Duration(days: offsetDays));
+  return '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}
+
 Map<String, dynamic> _seedNotices() => {
       'version': 1,
-      'updated_at': '2026-12-18T16:42:49Z',
+      'updated_at': '2026-12-20T16:42:49Z',
       'total': 2,
       'max_notices': 300,
       'notices': [
         {
           'id': 'ossc_1',
-          'title': 'OSSC CGLRE Admit Card Released',
+          'title':
+              'Corrigendum No. 5751/OSSC dated - 20.12.2026 - OSSC CGLRE Admit Card Released',
+          'clean_title': 'OSSC CGLRE Admit Card Released',
+          'ref_number': '5751/OSSC',
+          'notice_type': 'Corrigendum',
+          'is_corrigendum': true,
+          'deadline_date': _isoToday(5),
           'url': 'https://www.ossc.gov.in/Public/OSSC/admit.pdf',
           'region': 'odisha',
           'board': 'ossc',
@@ -30,15 +43,20 @@ Map<String, dynamic> _seedNotices() => {
           'qualification': 'grad',
           'qualifications': ['grad'],
           'category': 'admit',
-          'published_date': '2026-12-18',
+          'published_date': _isoToday(0),
           'published_at': '',
-          'scraped_at': '2026-12-18T16:39:57Z',
+          'scraped_at': '2026-12-20T16:39:57Z',
           'source_section': 'whats_new',
           'extra': '',
         },
         {
           'id': 'ssc_1',
           'title': 'SSC MTS Result Declared',
+          'clean_title': 'SSC MTS Result Declared',
+          'ref_number': null,
+          'notice_type': 'Result',
+          'is_corrigendum': false,
+          'deadline_date': null,
           'url': 'https://ssc.gov.in/api/attachment/mts.pdf',
           'region': 'central',
           'board': 'ssc',
@@ -46,9 +64,9 @@ Map<String, dynamic> _seedNotices() => {
           'qualification': '10th',
           'qualifications': ['10th'],
           'category': 'result',
-          'published_date': '2026-12-18',
+          'published_date': _isoToday(-10),
           'published_at': '',
-          'scraped_at': '2026-12-18T16:39:57Z',
+          'scraped_at': '2026-12-10T16:39:57Z',
           'source_section': 'results',
           'extra': '',
         },
@@ -57,7 +75,7 @@ Map<String, dynamic> _seedNotices() => {
 
 Map<String, dynamic> _seedStatus() => {
       'version': 1,
-      'last_checked': '2026-12-18T16:42:49Z',
+      'last_checked': '2026-12-20T16:42:49Z',
       'overall_status': 'degraded',
       'healthy_boards': 1,
       'total_boards': 2,
@@ -71,8 +89,9 @@ Map<String, dynamic> _seedStatus() => {
           'url': 'https://ssc.gov.in/home/notice-board',
           'status': 'error',
           'healthy': false,
-          'last_checked': '2026-12-18T16:42:49Z',
-          'last_success': '2026-12-18T15:00:00Z',
+          'last_checked': '2026-12-20T16:42:49Z',
+          'last_success': '2026-12-20T15:00:00Z',
+          'last_error_at': '2026-12-20T16:42:49Z',
           'notices_fetched': 0,
           'new_notices': 0,
           'duration_ms': 10000,
@@ -86,8 +105,9 @@ Map<String, dynamic> _seedStatus() => {
           'url': 'https://www.ossc.gov.in/Public/OSSC/Default.aspx',
           'status': 'ok',
           'healthy': true,
-          'last_checked': '2026-12-18T16:42:49Z',
-          'last_success': '2026-12-18T16:42:49Z',
+          'last_checked': '2026-12-20T16:42:49Z',
+          'last_success': '2026-12-20T16:42:49Z',
+          'last_error_at': null,
           'notices_fetched': 1,
           'new_notices': 0,
           'duration_ms': 1000,
@@ -109,7 +129,7 @@ Future<NiyuktiController> _createSeededController() async {
     notifications: NoopNotificationClient(),
     updateChecker: UpdateCheckerService(
       client: mockClient,
-      versionReader: () async => '1.0.0',
+      versionReader: () async => '2.0.0',
     ),
   );
   await controller.initialize(triggerBackgroundSync: false);
@@ -121,7 +141,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('complete onboarding, browse tabs, save notice, toggle AMOLED theme & see disclaimer',
+  testWidgets(
+      'v2.0.0 onboarding, grouped For You, detail sheet, portal health pill, all filters, saved & settings diagnostics',
       (tester) async {
     final controller = await _createSeededController();
 
@@ -129,54 +150,79 @@ void main() {
     await tester.pumpAndSettle();
 
     // Pitch-black AMOLED dark theme is active by default
-    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, isNull); // uses Theme.scaffoldBackgroundColor
     final element = tester.element(find.byType(Scaffold).first);
     expect(Theme.of(element).scaffoldBackgroundColor, AppTheme.amoledBlack);
 
-    // Step 1 of Onboarding: Regions & Boards
+    // Onboarding flow
     expect(find.text('Choose Regions & Boards'), findsOneWidget);
-    expect(find.text('Central Government'), findsOneWidget);
-    expect(find.text('Odisha'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-
-    // Step 2: Qualifications
-    expect(find.text('Select Your Qualifications'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-
-    // Step 3: Categories
-    expect(find.text('Pick Alert Categories'), findsOneWidget);
     await tester.tap(find.text('Enable Alerts & Finish'));
     await tester.pumpAndSettle();
 
-    // Now in HomeShell ("For You" tab)
-    expect(find.text('For You'), findsWidgets);
+    // For You tab: legacy big amber banner is GONE
+    expect(find.textContaining('portal unreachable'), findsNothing);
+    // Sticky date section header appears
+    expect(find.text('TODAY'), findsOneWidget);
+    // Clean title, Corrigendum badge, urgency pill, and ref number appear
     expect(find.text('OSSC CGLRE Admit Card Released'), findsOneWidget);
-    // SSC MTS is 10th level, so not in default Graduate For You feed
+    expect(find.text('Corrigendum'), findsOneWidget);
+    expect(find.text('Ends in 5d'), findsOneWidget);
+    expect(find.text('5751/OSSC'), findsOneWidget);
+    // SSC MTS (10th level) is filtered out from default Graduate For You feed
     expect(find.text('SSC MTS Result Declared'), findsNothing);
 
-    // Subtle board-health indicator should be visible for unreachable SSC
-    expect(find.textContaining('1 portal unreachable'), findsOneWidget);
+    // Tapping notice card marks it read and opens Notice Detail Bottom Sheet
+    await tester.tap(find.text('OSSC CGLRE Admit Card Released'));
+    await tester.pumpAndSettle();
+    expect(controller.isRead('ossc_1'), isTrue);
+    expect(find.text('Original Official Text'), findsOneWidget);
+    expect(find.text('Remind'), findsOneWidget);
+    expect(find.textContaining('Open Official Notice'), findsOneWidget);
 
-    // Bookmark the OSSC notice
-    await tester.tap(find.byTooltip('Save notice').first);
+    // Expand Original Official Text inside detail sheet
+    await tester.tap(find.text('Original Official Text'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Corrigendum No. 5751/OSSC'), findsOneWidget);
+
+    // Save from detail sheet, then dismiss sheet
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(controller.isSaved('ossc_1'), isTrue);
+    Navigator.of(tester.element(find.text('Original Official Text'))).pop();
     await tester.pumpAndSettle();
 
-    // Switch to "All Notices" tab -> both notices appear
+    // Compact Portal Health pill opens Portal Status sheet
+    await tester.tap(find.byTooltip('1 portal degraded — tap for details').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Government Portal Status'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Government Portal Status'))).pop();
+    await tester.pumpAndSettle();
+
+    // Switch to "All Notices" tab -> both notices appear + qualification filter works
     await tester.tap(find.text('All Notices').last);
     await tester.pumpAndSettle();
     expect(find.text('SSC MTS Result Declared'), findsOneWidget);
+    expect(find.text('10th'), findsWidgets);
 
     // Switch to "Saved" tab -> OSSC notice is bookmarked
     await tester.tap(find.text('Saved').last);
     await tester.pumpAndSettle();
     expect(find.text('OSSC CGLRE Admit Card Released'), findsOneWidget);
 
-    // Switch to "Settings" tab -> verify disclaimer & toggle light theme
+    // Switch to "Settings" tab -> collapsible Sync & Diagnostics + disclaimer + theme toggle
     await tester.tap(find.text('Settings').last);
     await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Sync & Diagnostics'), 300);
+    await tester.ensureVisible(find.text('Sync & Diagnostics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sync & Diagnostics'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('FCM Topic Channels'), 200);
+    expect(find.text('FCM Topic Channels'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text(AppConstants.governmentDisclaimer),
@@ -186,7 +232,7 @@ void main() {
 
     await tester.scrollUntilVisible(
       find.text('Pitch-Black AMOLED Dark Theme'),
-      -300,
+      -400,
     );
     await tester.tap(find.text('Pitch-Black AMOLED Dark Theme'));
     await tester.pumpAndSettle();

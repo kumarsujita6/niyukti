@@ -129,8 +129,9 @@ class FCMNotifier:
     def build_message(self, notice: dict[str, Any]) -> dict[str, Any]:
         """Construct the FCM HTTP v1 message payload for a notice."""
         condition = build_topic_condition(notice)
-        title_text = str(notice.get("title", "")).strip()
-        body_text = title_text if len(title_text) <= 200 else title_text[:197] + "..."
+        raw_title = str(notice.get("title", "")).strip()
+        display_title = str(notice.get("clean_title") or raw_title).strip()
+        body_text = display_title if len(display_title) <= 200 else display_title[:197] + "..."
         notice_url = str(notice.get("url", "")).strip()
 
         payload: dict[str, Any] = {
@@ -146,7 +147,10 @@ class FCMNotifier:
                     "region": str(notice.get("region", "")),
                     "qualification": str(notice.get("qualification", "general")),
                     "category": str(notice.get("category", "other")),
-                    "title": title_text,
+                    "title": raw_title,
+                    "clean_title": display_title,
+                    "notice_type": str(notice.get("notice_type", "")),
+                    "ref_number": str(notice.get("ref_number") or ""),
                     "url": notice_url,
                     "published_date": str(notice.get("published_date", "")),
                 },

@@ -74,7 +74,11 @@ class SSCScraper(BaseScraper):
         response = self.get(
             self.api_url,
             params=params,
-            headers={"Referer": "https://ssc.gov.in/"},
+            headers={
+                "Accept": "application/json, text/plain, */*",
+                "Origin": "https://ssc.gov.in",
+                "Referer": "https://ssc.gov.in/home/notice-board",
+            },
         )
         payload = response.json()
         if str(payload.get("statusCode", "")) != "200":

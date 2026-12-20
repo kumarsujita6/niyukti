@@ -8,6 +8,7 @@ class BoardHealth {
     required this.healthy,
     required this.lastChecked,
     required this.lastSuccess,
+    this.lastErrorAt,
     required this.noticesFetched,
     required this.newNotices,
     required this.durationMs,
@@ -23,6 +24,7 @@ class BoardHealth {
   final bool healthy;
   final String lastChecked;
   final String? lastSuccess;
+  final String? lastErrorAt;
   final int noticesFetched;
   final int newNotices;
   final int durationMs;
@@ -55,6 +57,7 @@ class BoardHealth {
       healthy: json['healthy'] == true,
       lastChecked: (json['last_checked'] ?? '').toString().trim(),
       lastSuccess: json['last_success']?.toString().trim(),
+      lastErrorAt: json['last_error_at']?.toString().trim(),
       noticesFetched: (json['notices_fetched'] as num?)?.toInt() ?? 0,
       newNotices: (json['new_notices'] as num?)?.toInt() ?? 0,
       durationMs: (json['duration_ms'] as num?)?.toInt() ?? 0,

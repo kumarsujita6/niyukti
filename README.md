@@ -1,8 +1,28 @@
 # Niyukti
 
-**Niyukti** is a free, open-source, ad-free, pan-India Government Job Notification Tracker built for exam aspirants so they never miss official recruitment notices, admit cards, answer keys, exam schedules, or results.
+**Niyukti** is a free, open-source, ad-free, pan-India Government Job Notification Tracker built for exam aspirants so they never miss official recruitment notices, admit cards, answer keys, exam schedules, corrigenda, or results.
 
-Instead of cluttered aggregator blogs and delayed spam alerts, Niyukti scrapes official `.gov.in` portals directly every hour and delivers structured updates straight to a lightweight, offline-first Android app.
+Instead of cluttered aggregator blogs and delayed spam alerts, Niyukti scrapes official `.gov.in` portals directly every hour, parses bureaucratic headlines into crisp structured metadata, and delivers updates straight to a lightweight, offline-first Android app.
+
+---
+
+## What's New in v2.0.0
+
+- **Resilient `curl_cffi` Scraper (`scraper/boards/http_client.py`)**: Uses Chrome TLS fingerprint impersonation (`impersonate="chrome"`), realistic headers, 3-attempt exponential-backoff retries, and automatic SSL/legacy-TLS fallback for stubborn `.gov.in` portals (SSC, OPSC, OSSC, OSSSC).
+- **Merge-Without-Wipe Safety**: Board outages or timeouts never erase previously scraped notices — existing cached entries are preserved by stable ID while exact failure reasons and timestamps are recorded in `data/status.json`.
+- **Structured Notice Parsing (`scraper/classifier.py`)**: Every notice retains its raw `title` for backward compatibility and adds:
+  - `clean_title` — prefix-stripped, casing-normalized headline (no `Notification No.` prefixes or ALL-CAPS walls of text)
+  - `ref_number` — extracted advertisement/corrigendum/reference number
+  - `notice_type` — `Corrigendum`, `Extension`, `Admit Card`, `Result`, `Answer Key`, `Exam Date`, `Vacancy`, or `Notice`
+  - `is_corrigendum` — boolean flag for corrigenda, addenda, and deadline extensions
+  - `deadline_date` — ISO `YYYY-MM-DD` when a closing or exam date is explicitly mentioned
+- **Exam Tracker UI Overhaul (`app/`)**:
+  - Redesigned notice cards with 4px category-coded accent strips, `Corrigendum` / `Ends in Xd` urgency pills, reference number chips, qualification tags, and unread indicators.
+  - **Notice Detail Bottom Sheet**: Full `clean_title`, expandable `Original Official Text`, copyable `ref_number`, direct official link CTA, Save/Share actions, and one-tap Google Calendar **Add Reminder** (no extra native plugin).
+  - **Sticky Date Grouping on For You**: Strictly personalized feed organized under **Today**, **This Week**, and **Earlier** headers with a **Mark all read** action.
+  - **De-escalated Portal Health**: Compact AppBar health pill opening a detailed **Portal Status Bottom Sheet**, plus per-board health dots on the All Notices filter chips.
+  - **Cleaner Settings**: Developer FCM topic counts and cache diagnostics live inside a collapsible **Sync & Diagnostics** tile alongside **Check for Updates**.
+- **Hardened CI/CD**: Shallow hourly scraper checkout (`fetch-depth: 1`), release-keystore signing guard + `.sha256` checksum attachment in `build_release_apk.yml`, and dedicated `python_ci.yml` running `pytest`.
 
 ---
 
@@ -10,11 +30,9 @@ Instead of cluttered aggregator blogs and delayed spam alerts, Niyukti scrapes o
 
 - **Zero-Login Onboarding**: Pick your Regions & Boards, Qualifications, and Alert Categories in seconds — no email, phone number, or account required.
 - **Granular Push Notifications**: Anonymous Firebase Cloud Messaging (FCM) topic subscriptions (`board_*`, `qual_*`, `cat_*`) matched via FCM boolean topic conditions so you only get alerts relevant to your eligibility.
-- **Offline-First Caching**: `data/notices.json` and `data/status.json` are cached locally on-device for instant startup offline, with pull-to-refresh and resilient raw GitHub + jsDelivr CDN fallback.
-- **Direct Official `.gov.in` Links**: Tapping a notice opens the official government PDF or portal URL directly in Chrome Custom Tabs or your system PDF viewer — zero third-party redirects, zero ads.
+- **Offline-First Caching & Read Tracking**: `data/notices.json`, `data/status.json`, bookmarks, and read states (`read_ids`) are cached locally via `SharedPreferences` for instant startup offline, with raw GitHub + jsDelivr CDN fallback.
+- **Direct Official `.gov.in` Links**: Opens official government PDFs and portals directly in Chrome Custom Tabs or your system PDF viewer — zero third-party redirects, zero ads.
 - **Pitch-Black AMOLED Dark Mode**: Pure `#000000` AMOLED dark theme by default, with a one-tap Light theme toggle in Settings.
-- **Board Health Indicator**: Displays a subtle portal-health banner if any government website is temporarily unreachable or timing out.
-- **Saved Bookmarks & All-Notices Feed**: Track important notices offline in **Saved**, or browse **All Notices** unfiltered so edge cases never slip through.
 - **In-App Update Checker**: Checks the GitHub Releases API for newer APKs and prompts when an update is available.
 
 ---
@@ -30,7 +48,7 @@ Instead of cluttered aggregator blogs and delayed spam alerts, Niyukti scrapes o
 | Central | `upsc`, `rrb`, `ibps` | UPSC, Railway Recruitment Boards, IBPS | Planned |
 | States | `bpsc`, `uppsc`, `mpsc`, etc. | Additional State PSCs & Selection Boards | Planned |
 
-> The Android app discovers newly added boards and regions automatically from `data/status.json` and `data/notices.json`, so new Phase 3+ boards appear seamlessly.
+> The Android app discovers newly added boards and regions automatically from `data/status.json` and `data/notices.json`.
 
 ---
 
@@ -39,44 +57,28 @@ Instead of cluttered aggregator blogs and delayed spam alerts, Niyukti scrapes o
 Niyukti runs on **$0/month** infrastructure using three decoupled layers:
 
 1. **Scraper & Classifier Pipeline (`scraper/` + `.github/workflows/scrape_and_notify.yml`)**:
-   - Python scrapers run hourly on GitHub Actions with retries, SSL fallback for legacy `.gov.in` TLS configurations, and per-board error isolation.
-   - Rule-based classifier (`scraper/classifier.py`) tags each notice with `region`, `board`, `qualification`/`qualifications`, and `category`.
-   - Diff engine (`scraper/main.py`) updates `data/notices.json` (capped at the newest 300 notices) and `data/status.json` only when changes occur, and triggers FCM HTTP v1 topic-condition alerts (`scraper/notifier.py`) for newly discovered notices.
+   - Python scrapers powered by `curl_cffi` run hourly on GitHub Actions with Chrome TLS impersonation, retries, SSL fallback, and per-board error isolation.
+   - Rule-based classifier & parser (`scraper/classifier.py`) tags each notice with `region`, `board`, `qualification`/`qualifications`, `category`, `clean_title`, `ref_number`, `notice_type`, `is_corrigendum`, and `deadline_date`.
+   - Diff engine (`scraper/main.py`) merges fresh notices safely without wiping failed boards, caps `data/notices.json` at the newest 300 entries, writes `data/status.json`, and sends FCM HTTP v1 topic-condition alerts (`scraper/notifier.py`) for newly discovered notices.
 2. **Static JSON + FCM Messaging Layer (`data/` + Firebase)**:
    - GitHub raw / jsDelivr CDN serves `data/notices.json` and `data/status.json` globally with zero backend servers or databases.
    - FCM HTTP v1 evaluates expressions such as `'board_ossc' in topics && ('qual_grad' in topics || 'qual_general' in topics) && 'cat_admit' in topics`.
 3. **Offline-First Flutter Android App (`app/`, Package ID: `com.niyukti.app`)**:
-   - Fetches and caches JSON locally via `SharedPreferences`, syncs topic subscriptions anonymously, and opens official `.gov.in` documents directly.
+   - Fetches and caches JSON locally via `SharedPreferences`, tracks read/bookmarked notices offline, syncs anonymous FCM topics, and opens official `.gov.in` documents directly.
 
 ---
 
 ## How to Contribute a New Board
 
-Adding a new government board takes just a few steps:
-
-1. **Create a scraper module** under `scraper/boards/<state_or_central>/<board_id>.py` subclassing `BaseScraper` from `scraper/boards/base.py`:
-   ```python
-   from scraper.boards.base import BaseScraper, clean_text, parse_date
-
-   class ExampleBoardScraper(BaseScraper):
-       board_id = "example"
-       board_name = "Example Recruitment Commission"
-       region = "central"  # or state slug, e.g., "odisha"
-       base_url = "https://example.gov.in/notices"
-
-       def fetch_notices(self):
-           resp = self.get(self.base_url)
-           # Parse HTML/JSON and return items built via self.make_notice(...)
-           ...
-   ```
+1. **Create a scraper module** under `scraper/boards/<state_or_central>/<board_id>.py` subclassing `BaseScraper` from `scraper/boards/base.py` (it automatically inherits `ResilientHttpClient` with `curl_cffi` Chrome impersonation, retries, and SSL fallback).
 2. **Register the board**:
-   - Add the scraper instance to `build_default_scrapers()` in `scraper/main.py` (and `--boards` CLI choices if applicable).
+   - Add the scraper instance to `build_default_scrapers()` in `scraper/main.py` (and `--boards` CLI choices).
    - Add the board's region mapping to `BOARD_REGION_MAP` in `scraper/classifier.py`.
-   - Optionally add friendly metadata in `app/lib/constants/board_catalog.dart` (existing builds will also pick up the new board dynamically from `data/status.json`).
-3. **Write unit tests** in `tests/test_phase1.py` with mocked HTML/JSON fixtures (do not rely on live `.gov.in` network calls in unit tests).
-4. **Run the test suite and open a Pull Request**:
+   - Optionally add friendly metadata in `app/lib/constants/board_catalog.dart`.
+3. **Write unit tests** in `tests/` with mocked HTML/JSON fixtures (no live `.gov.in` network calls in unit tests).
+4. **Run verification and open a Pull Request**:
    ```bash
-   python -m unittest discover -s tests -v
+   pytest -v
    ```
 
 ---
@@ -90,7 +92,7 @@ python -m venv .venv
 # Activate .venv, then:
 pip install -r scraper/requirements.txt
 python scraper/main.py --dry-run
-python -m unittest discover -s tests -v
+pytest -v
 ```
 
 ### Running the Flutter Android App Locally
@@ -105,20 +107,18 @@ flutter build apk --release
 
 > **Forking Niyukti:** Update `githubOwner`, `githubRepo`, and `githubBranch` in `app/lib/constants/app_constants.dart` to point to your fork.
 
-### GitHub Secrets Setup (Optional for Personal / Fork Deployments)
-
-All workflows degrade gracefully if optional secrets are not configured:
+### GitHub Secrets Setup
 
 | Secret | Workflow | Purpose |
 | :--- | :--- | :--- |
 | `FIREBASE_SERVICE_ACCOUNT` | `scrape_and_notify.yml` | Firebase service account JSON for sending FCM HTTP v1 push notifications. Skipped gracefully if unset. |
 | `GOOGLE_SERVICES_JSON` | `build_release_apk.yml` | Raw or base64-encoded `google-services.json` decoded into `app/android/app/google-services.json`. Builds without Firebase if unset. |
-| `KEYSTORE_BASE64` | `build_release_apk.yml` | Base64-encoded Android release keystore (`.jks`). Falls back to debug signing if unset. |
+| `KEYSTORE_BASE64` | `build_release_apk.yml` | Base64-encoded Android release keystore (`.jks`). Required for publishing GitHub Releases. |
 | `KEYSTORE_PASSWORD` | `build_release_apk.yml` | Keystore password for permanent release signing. |
 | `KEY_ALIAS` | `build_release_apk.yml` | Signing key alias inside the keystore. |
 | `KEY_PASSWORD` | `build_release_apk.yml` | Signing key password. |
 
-Bumping `version` in `app/pubspec.yaml` (for example `1.0.0+1` -> `1.1.0+2`) on `main` automatically triggers `.github/workflows/build_release_apk.yml` to build `niyukti-vX.Y.Z.apk`, create the matching GitHub tag, and publish a GitHub Release.
+Bumping `version` in `app/pubspec.yaml` (for example `2.0.0+2` -> `2.1.0+3`) on `main` automatically triggers `.github/workflows/build_release_apk.yml` to verify release-keystore signing, build `niyukti-vX.Y.Z.apk` and its `.sha256` checksum, create the matching GitHub tag, and publish a GitHub Release.
 
 ---
 

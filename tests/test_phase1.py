@@ -208,32 +208,33 @@ class BaseScraperTests(unittest.TestCase):
         self.assertEqual(parse_date("dated - 11.12.2026"), ("2026-12-11", ""))
 
     def test_ssl_fallback_and_retries(self):
-        scraper = _DummyScraper(max_retries=2, backoff_factor=0.0)
+        scraper = _DummyScraper(max_attempts=2, backoff_factor=0.0)
         ok_resp = MagicMock(status_code=200)
         ok_resp.raise_for_status.return_value = None
 
         with patch.object(
-            scraper._strict_session,
-            "request",
-            side_effect=requests.exceptions.SSLError("certificate verify failed"),
-        ), patch.object(
-            scraper,
-            "_request_relaxed",
-            return_value=ok_resp,
-        ) as relaxed_mock:
+            scraper.http_client,
+            "_do_curl_request",
+            side_effect=[
+                requests.exceptions.SSLError("certificate verify failed"),
+                ok_resp,
+            ],
+        ) as curl_mock:
             resp = scraper.get("https://www.ossc.gov.in/Public/OSSC/Default.aspx")
             self.assertIs(resp, ok_resp)
             self.assertTrue(scraper._ssl_fallback_used)
-            relaxed_mock.assert_called_once()
+            self.assertEqual(curl_mock.call_count, 2)
+            self.assertTrue(curl_mock.call_args_list[0].kwargs["verify"])
+            self.assertFalse(curl_mock.call_args_list[1].kwargs["verify"])
 
     def test_timeout_retry_then_success(self):
-        scraper = _DummyScraper(max_retries=2, backoff_factor=0.0)
+        scraper = _DummyScraper(max_attempts=3, backoff_factor=0.0)
         ok_resp = MagicMock(status_code=200)
         ok_resp.raise_for_status.return_value = None
 
         with patch.object(
-            scraper._strict_session,
-            "request",
+            scraper.http_client,
+            "_do_curl_request",
             side_effect=[requests.exceptions.ReadTimeout("timed out"), ok_resp],
         ) as req_mock:
             resp = scraper.get("https://ssc.gov.in/")

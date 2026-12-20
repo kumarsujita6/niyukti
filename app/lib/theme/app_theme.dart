@@ -185,19 +185,40 @@ class AppTheme {
   static Color categoryColor(String category, Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     switch (category.toLowerCase()) {
-      case 'vacancy':
-        return isDark ? const Color(0xFF34D399) : const Color(0xFF047857);
       case 'admit':
-        return isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
-      case 'result':
-        return isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
-      case 'key':
-        return isDark ? const Color(0xFFA78BFA) : const Color(0xFF6D28D9);
       case 'exam_date':
-        return isDark ? const Color(0xFFFB7185) : const Color(0xFFBE123C);
+        // Red / Coral
+        return isDark ? const Color(0xFFFB7185) : const Color(0xFFE11D48);
+      case 'vacancy':
+        // Emerald / Green
+        return isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+      case 'result':
+        // Blue
+        return isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+      case 'key':
+        // Indigo
+        return isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
+      case 'corrigendum':
+      case 'extension':
+        // Amber
+        return isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
       default:
         return isDark ? const Color(0xFF9CA3AF) : const Color(0xFF4B5563);
     }
+  }
+
+  /// Accent strip color matching v2.0.0 Exam Tracker visual hierarchy.
+  static Color noticeAccentColor({
+    required String category,
+    required bool isCorrigendum,
+    required Brightness brightness,
+  }) {
+    if (isCorrigendum) {
+      return brightness == Brightness.dark
+          ? const Color(0xFFFBBF24)
+          : const Color(0xFFD97706);
+    }
+    return categoryColor(category, brightness);
   }
 
   static Color boardColor(String board, Brightness brightness) {

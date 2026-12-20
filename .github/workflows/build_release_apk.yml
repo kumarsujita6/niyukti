@@ -179,6 +179,11 @@ jobs:
             --build-number="${{ needs.check-version.outputs.build_number }}"
           cp build/app/outputs/flutter-apk/app-release.apk \
             "build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}"
+          (
+            cd build/app/outputs/flutter-apk
+            sha256sum "${{ needs.check-version.outputs.apk_name }}" > "${{ needs.check-version.outputs.apk_name }}.sha256"
+            cat "${{ needs.check-version.outputs.apk_name }}.sha256"
+          )
           ls -lh build/app/outputs/flutter-apk/
 
       - name: Clean up sensitive build secrets from workspace
@@ -192,8 +197,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.check-version.outputs.apk_name }}
-          path: app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}
+          path: |
+            app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}
+            app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}.sha256
           retention-days: 30
+
+      - name: Guard against debug-signed GitHub Releases
+        if: needs.check-version.outputs.should_release == 'true'
+        env:
+          TAG_NAME: ${{ needs.check-version.outputs.tag_name }}
+        run: |
+          if [ "${SIGNING_MODE:-}" != "release-keystore" ]; then
+            echo "::error::Refusing to publish GitHub Release ${TAG_NAME} because SIGNING_MODE='${SIGNING_MODE:-unset}' (expected 'release-keystore'). Debug-signed APKs break in-place upgrades for existing users. Configure KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD repository secrets."
+            exit 1
+          fi
 
       - name: Create and push version tag
         if: needs.check-version.outputs.create_tag == 'true'
@@ -215,7 +232,9 @@ jobs:
             - Version: `${{ needs.check-version.outputs.build_name }}` (build `${{ needs.check-version.outputs.build_number }}`)
             - Signing: `${{ env.SIGNING_MODE }}`
             - Firebase Push Alerts: `${{ env.FIREBASE_ENABLED }}`
+            - Checksum: `${{ needs.check-version.outputs.apk_name }}.sha256`
           files: |
             app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}
+            app/build/app/outputs/flutter-apk/${{ needs.check-version.outputs.apk_name }}.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

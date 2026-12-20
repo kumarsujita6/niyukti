@@ -4,6 +4,7 @@ import '../models/notice.dart';
 import '../services/link_launcher_service.dart';
 import '../state/niyukti_controller.dart';
 import '../widgets/notice_card.dart';
+import '../widgets/notice_detail_sheet.dart';
 
 class SavedScreen extends StatefulWidget {
   const SavedScreen({
@@ -27,7 +28,16 @@ class _SavedScreenState extends State<SavedScreen> {
     super.dispose();
   }
 
-  Future<void> _openNotice(Notice notice) async {
+  Future<void> _openDetail(Notice notice) async {
+    await NoticeDetailSheet.show(
+      context,
+      notice: notice,
+      controller: widget.controller,
+    );
+  }
+
+  Future<void> _openOfficial(Notice notice) async {
+    await widget.controller.markAsRead(notice.id);
     final opened = await LinkLauncherService.openUrl(
       notice.url,
       forceExternal: widget.controller.preferences.openInExternalBrowser,
@@ -134,27 +144,26 @@ class _SavedScreenState extends State<SavedScreen> {
             )
           : Column(
               children: [
-                if (allSaved.length >= 3)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (v) => setState(() => _query = v),
-                      decoration: InputDecoration(
-                        hintText: 'Search saved notices...',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        suffixIcon: _query.isNotEmpty
-                            ? IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _query = '');
-                                },
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                              )
-                            : null,
-                      ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: 'Search saved notices...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            )
+                          : null,
                     ),
                   ),
+                ),
                 Expanded(
                   child: filtered.isEmpty
                       ? Center(
@@ -175,10 +184,12 @@ class _SavedScreenState extends State<SavedScreen> {
                             return NoticeCard(
                               notice: notice,
                               isSaved: true,
-                              onTap: () => _openNotice(notice),
+                              isRead: ctrl.isRead(notice.id),
+                              onTap: () => _openDetail(notice),
                               onToggleSave: () => ctrl.toggleSaved(notice),
                               onShare: () =>
                                   LinkLauncherService.shareNotice(notice),
+                              onOpenOfficial: () => _openOfficial(notice),
                             );
                           },
                         ),

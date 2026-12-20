@@ -16,6 +16,7 @@ class LocalStorageService {
   static const _kLastSyncedAt = 'niyukti.last_synced_at';
   static const _kUserPreferences = 'niyukti.user_preferences';
   static const _kSavedNotices = 'niyukti.saved_notices_v1';
+  static const _kReadIds = 'niyukti.read_notice_ids_v1';
   static const _kLastUpdateCheck = 'niyukti.last_update_check_at';
   static const _kDismissedUpdateTag = 'niyukti.dismissed_update_tag';
 
@@ -120,6 +121,19 @@ class LocalStorageService {
   Future<void> saveBookmarkedNotices(List<Notice> notices) async {
     final encoded = jsonEncode(notices.map((n) => n.toJson()).toList());
     await _prefs.setString(_kSavedNotices, encoded);
+  }
+
+  Set<String> readReadIds() {
+    final list = _prefs.getStringList(_kReadIds);
+    if (list == null || list.isEmpty) return <String>{};
+    return list.where((id) => id.trim().isNotEmpty).toSet();
+  }
+
+  Future<void> saveReadIds(Set<String> readIds) async {
+    final list = readIds.where((id) => id.trim().isNotEmpty).toList();
+    // Keep the most recent 1000 read IDs so preferences stay lightweight.
+    final trimmed = list.length > 1000 ? list.sublist(list.length - 1000) : list;
+    await _prefs.setStringList(_kReadIds, trimmed);
   }
 
   DateTime? readLastUpdateCheckAt() {

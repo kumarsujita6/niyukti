@@ -163,7 +163,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          _SectionLabel('Alert Preferences & FCM Topics'),
+          _SectionLabel('Alert Preferences'),
           Card(
             child: Column(
               children: [
@@ -210,99 +210,27 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: controller.isSyncingTopics
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.hub_outlined),
-                  title: const Text('Active Topic Subscriptions'),
-                  subtitle: Text(
-                    controller.isFirebaseAvailable
-                        ? '${prefs.desiredFcmTopics.length} FCM topic channels configured (${prefs.subscribedTopics.length} synced)'
-                        : controller.firebaseUnavailableReason ??
-                            'Local filtering active (Firebase not configured)',
-                  ),
-                  trailing: controller.isFirebaseAvailable
-                      ? TextButton(
-                          onPressed: controller.isSyncingTopics
-                              ? null
-                              : controller.resyncTopics,
-                          child: const Text('Resync'),
-                        )
-                      : null,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          _SectionLabel('Notifications (Android 13+)'),
-          Card(
-            child: ListTile(
-              leading: Icon(
-                controller.notificationPermission ==
-                        NotificationPermissionState.granted
-                    ? Icons.notifications_active_rounded
-                    : Icons.notifications_off_outlined,
-                color: controller.notificationPermission ==
-                        NotificationPermissionState.granted
-                    ? scheme.secondary
-                    : scheme.onSurfaceVariant,
-              ),
-              title: const Text('Push Notification Permission'),
-              subtitle: Text(_permissionText(controller)),
-              trailing: controller.isFirebaseAvailable &&
-                      controller.notificationPermission !=
-                          NotificationPermissionState.granted
-                  ? FilledButton.tonal(
-                      onPressed: () async {
-                        await controller.requestNotificationPermission();
-                      },
-                      child: const Text('Allow'),
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 20),
-          _SectionLabel('Data Cache & Portal Health'),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.offline_pin_outlined),
-                  title: const Text('Offline Notice Cache'),
-                  subtitle: Text(
-                    '${controller.allNotices.length} notices cached • ${controller.lastSyncedAt != null ? 'Synced ${DateFormatter.formatSyncTimestamp(controller.lastSyncedAt!)}' : 'Not synced yet'}',
-                  ),
-                  trailing: TextButton(
-                    onPressed: controller.isRefreshing
-                        ? null
-                        : () => controller.refreshNotices(),
-                    child: Text(controller.isRefreshing ? 'Syncing...' : 'Sync'),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
                   leading: Icon(
-                    health != null && health.hasUnreachableBoards
-                        ? Icons.warning_amber_rounded
-                        : Icons.check_circle_outline_rounded,
-                    color: health != null && health.hasUnreachableBoards
-                        ? scheme.tertiary
-                        : scheme.secondary,
+                    controller.notificationPermission ==
+                            NotificationPermissionState.granted
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_off_outlined,
+                    color: controller.notificationPermission ==
+                            NotificationPermissionState.granted
+                        ? scheme.secondary
+                        : scheme.onSurfaceVariant,
                   ),
-                  title: const Text('Government Portal Health'),
-                  subtitle: Text(
-                    health == null
-                        ? 'Sync once to load portal status'
-                        : '${health.healthyBoards} of ${health.totalBoards} boards reachable',
-                  ),
-                  trailing: health != null
-                      ? const Icon(Icons.chevron_right_rounded)
-                      : null,
-                  onTap: health != null
-                      ? () => PortalHealthSheet.show(context, health)
+                  title: const Text('Push Notification Permission'),
+                  subtitle: Text(_permissionText(controller)),
+                  trailing: controller.isFirebaseAvailable &&
+                          controller.notificationPermission !=
+                              NotificationPermissionState.granted
+                      ? FilledButton.tonal(
+                          onPressed: () async {
+                            await controller.requestNotificationPermission();
+                          },
+                          child: const Text('Allow'),
+                        )
                       : null,
                 ),
               ],
@@ -315,7 +243,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.system_update_rounded),
-                  title: const Text('Check for App Updates'),
+                  title: const Text('Check for Updates'),
                   subtitle: Text('Installed version v${controller.appVersion}'),
                   trailing: controller.isCheckingUpdates
                       ? const SizedBox(
@@ -342,6 +270,93 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Theme(
+              data: theme.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                leading: const Icon(Icons.build_circle_outlined),
+                title: const Text(
+                  'Sync & Diagnostics',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  health == null
+                      ? '${controller.allNotices.length} cached notices • v${controller.appVersion}'
+                      : '${health.healthyBoards}/${health.totalBoards} portals online • v${controller.appVersion}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                children: [
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.offline_pin_outlined),
+                    title: const Text('Offline Notice Cache'),
+                    subtitle: Text(
+                      '${controller.allNotices.length} notices cached • ${controller.lastSyncedAt != null ? 'Synced ${DateFormatter.formatSyncTimestamp(controller.lastSyncedAt!)}' : 'Not synced yet'}',
+                    ),
+                    trailing: TextButton(
+                      onPressed: controller.isRefreshing
+                          ? null
+                          : () => controller.refreshNotices(),
+                      child:
+                          Text(controller.isRefreshing ? 'Syncing...' : 'Sync'),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      health != null && health.hasUnreachableBoards
+                          ? Icons.warning_amber_rounded
+                          : Icons.check_circle_outline_rounded,
+                      color: health != null && health.hasUnreachableBoards
+                          ? scheme.tertiary
+                          : scheme.secondary,
+                    ),
+                    title: const Text('Government Portal Health'),
+                    subtitle: Text(
+                      health == null
+                          ? 'Sync once to load portal status'
+                          : '${health.healthyBoards} of ${health.totalBoards} boards reachable',
+                    ),
+                    trailing: health != null
+                        ? const Icon(Icons.chevron_right_rounded)
+                        : null,
+                    onTap: health != null
+                        ? () => PortalHealthSheet.show(context, health)
+                        : null,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: controller.isSyncingTopics
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.hub_outlined),
+                    title: const Text('FCM Topic Channels'),
+                    subtitle: Text(
+                      controller.isFirebaseAvailable
+                          ? '${prefs.desiredFcmTopics.length} FCM topic channels configured (${prefs.subscribedTopics.length} synced)'
+                          : controller.firebaseUnavailableReason ??
+                              'Local filtering active (Firebase not configured)',
+                    ),
+                    trailing: controller.isFirebaseAvailable
+                        ? TextButton(
+                            onPressed: controller.isSyncingTopics
+                                ? null
+                                : controller.resyncTopics,
+                            child: const Text('Resync'),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),

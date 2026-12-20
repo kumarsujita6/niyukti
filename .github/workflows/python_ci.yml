@@ -1,0 +1,42 @@
+name: Python CI
+
+on:
+  push:
+    paths:
+      - "scraper/**"
+      - "tests/**"
+      - ".github/workflows/python_ci.yml"
+  pull_request:
+    paths:
+      - "scraper/**"
+      - "tests/**"
+      - ".github/workflows/python_ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: scraper/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scraper/requirements.txt
+
+      - name: Run pytest
+        run: pytest -v

@@ -10,10 +10,12 @@ import 'package:niyukti/models/app_release.dart';
 import 'package:niyukti/models/board_status.dart';
 import 'package:niyukti/models/notice.dart';
 import 'package:niyukti/services/fcm_service.dart';
+import 'package:niyukti/services/link_launcher_service.dart';
 import 'package:niyukti/services/local_storage_service.dart';
 import 'package:niyukti/services/notice_repository.dart';
 import 'package:niyukti/services/update_checker_service.dart';
 import 'package:niyukti/state/niyukti_controller.dart';
+import 'package:niyukti/utils/date_formatter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class RecordingNotificationClient implements NotificationSyncClient {
@@ -372,6 +374,123 @@ void main() {
       await controller.toggleSaved(n3);
       expect(controller.isSaved('n3'), isTrue);
       expect(storage.readSavedNotices().single.id, 'n3');
+
+      // Qualification filter on All Notices tab
+      controller.setAllNoticesFilters(
+        qualificationFilter: '10th',
+        updateQualification: true,
+      );
+      expect(controller.allFilteredNotices.map((n) => n.id).toList(), ['n2']);
+      controller.clearAllNoticesFilters();
+      expect(controller.allFilteredNotices.length, 3);
+
+      // Persistent read_ids tracking
+      expect(controller.isRead('n1'), isFalse);
+      expect(controller.forYouUnreadCount, 1);
+      await controller.markAsRead('n1');
+      expect(controller.isRead('n1'), isTrue);
+      expect(controller.forYouUnreadCount, 0);
+      expect(storage.readReadIds(), contains('n1'));
+    });
+  });
+
+  group('v2.0.0 Notice enrichment, deadlines, and Calendar URL', () {
+    test('falls back safely when v2 fields are absent in legacy cached JSON', () {
+      final legacy = Notice.fromJson({
+        'id': 'leg1',
+        'title': 'Legacy Notice Title',
+        'url': 'https://ssc.gov.in/legacy.pdf',
+        'region': 'central',
+        'board': 'ssc',
+        'board_name': 'SSC',
+        'qualification': 'grad',
+        'qualifications': ['grad'],
+        'category': 'result',
+        'published_date': '2026-12-18',
+        'published_at': '',
+        'scraped_at': '2026-12-18T12:00:00Z',
+        'source_section': 'results',
+        'extra': '',
+      });
+      expect(legacy.displayTitle, 'Legacy Notice Title');
+      expect(legacy.refNumber, isNull);
+      expect(legacy.displayNoticeType, 'Result');
+      expect(legacy.isCorrigendum, isFalse);
+      expect(legacy.deadlineDate, isNull);
+      expect(legacy.hasDistinctRawTitle, isFalse);
+    });
+
+    test('parses enriched fields, computes urgency pill, and builds Calendar reminder URI', () {
+      final enriched = Notice.fromJson({
+        'id': 'en1',
+        'title': 'Corrigendum No. IIE-99/2026-3863/OSSSC dated - 14.12.2026 - EXTENSION',
+        'clean_title': 'Extension of Last Date for Nursing Officer-2026',
+        'ref_number': 'IIE-99/2026-3863/OSSSC',
+        'notice_type': 'Extension',
+        'is_corrigendum': true,
+        'deadline_date': '2026-12-25',
+        'url': 'https://www.osssc.gov.in/Public/OSSSC/Default.aspx',
+        'region': 'odisha',
+        'board': 'osssc',
+        'board_name': 'OSSSC',
+        'qualification': 'tech',
+        'qualifications': ['tech'],
+        'category': 'vacancy',
+        'published_date': '2026-12-20',
+        'published_at': '',
+        'scraped_at': '2026-12-20T12:00:00Z',
+        'source_section': 'recruitment_news',
+        'extra': '',
+      });
+
+      expect(enriched.displayTitle, 'Extension of Last Date for Nursing Officer-2026');
+      expect(enriched.refNumber, 'IIE-99/2026-3863/OSSSC');
+      expect(enriched.isCorrigendum, isTrue);
+      expect(enriched.hasDistinctRawTitle, isTrue);
+      expect(enriched.matchesSearch('3863/OSSSC'), isTrue);
+
+      final now = DateTime(2026, 12, 20, 10, 0);
+      expect(enriched.daysUntilDeadline(now: now), 5);
+      expect(DateFormatter.formatDeadlinePill(5), 'Ends in 5d');
+      expect(DateFormatter.formatDeadlinePill(0), 'Ends today');
+      expect(DateFormatter.formatDeadlinePill(-1), isNull);
+
+      final calUri = LinkLauncherService.buildCalendarReminderUri(enriched, now: now);
+      expect(calUri.host, 'calendar.google.com');
+      expect(calUri.queryParameters['action'], 'TEMPLATE');
+      expect(calUri.queryParameters['dates'], '20261225/20261226');
+      expect(calUri.queryParameters['text'], contains('[OSSSC]'));
+    });
+
+    test('groups notices into Today, This Week, and Earlier buckets', () {
+      final now = DateTime(2026, 12, 20, 12, 0);
+      expect(
+        DateFormatter.bucketForNotice(
+          publishedAt: '',
+          publishedDate: '2026-12-20',
+          scrapedAt: '',
+          now: now,
+        ),
+        NoticeDateBucket.today,
+      );
+      expect(
+        DateFormatter.bucketForNotice(
+          publishedAt: '',
+          publishedDate: '2026-12-16',
+          scrapedAt: '',
+          now: now,
+        ),
+        NoticeDateBucket.thisWeek,
+      );
+      expect(
+        DateFormatter.bucketForNotice(
+          publishedAt: '',
+          publishedDate: '2026-12-01',
+          scrapedAt: '',
+          now: now,
+        ),
+        NoticeDateBucket.earlier,
+      );
     });
   });
 }
