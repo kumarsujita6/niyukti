@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-20T17:45:10Z",
+  "updated_at": "2026-12-21T12:37:43Z",
   "total": 73,
   "max_notices": 300,
   "notices": [
@@ -603,29 +603,6 @@
       "extra": ""
     },
     {
-      "id": "c5d5ee93624fcbee",
-      "title": "List of (1578 nos) Candidates Provisionally recommended for different Group-B & C Posts advertised under Combined Graduate Level Recruitment Examination (CGLRE)-2025",
-      "clean_title": "List of (1578 nos) Candidates Provisionally recommended for different Group-B & C Posts advertised under Combined Graduate Level Recruitment Examination (CGLRE)-2025",
-      "ref_number": "5751/OSSC",
-      "notice_type": "Result",
-      "is_corrigendum": false,
-      "deadline_date": null,
-      "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
-      "region": "odisha",
-      "board": "ossc",
-      "board_name": "Odisha Staff Selection Commission (OSSC)",
-      "qualification": "grad",
-      "qualifications": [
-        "grad"
-      ],
-      "category": "result",
-      "published_date": "2026-12-14",
-      "published_at": "",
-      "scraped_at": "2026-12-18T16:39:57Z",
-      "source_section": "whats_new",
-      "extra": "Advt. No.5751/OSSC Dtd. 12.12.2025"
-    },
-    {
       "id": "8b12e9cd6c05fa73",
       "title": "Corrigendum No. IIE-125/2026-3870/OSSSC dated - 14.12.2026 - Conduct of Practical Skill Test in Basic Computer Skills for the posts of RI, ICDS Supervisor, VAW, Junior Assistant, ARI, Amin & SFS under CRE-2025",
       "clean_title": "Conduct of Practical Skill Test in Basic Computer Skills for the posts of RI, ICDS Supervisor, VAW, Junior Assistant, ARI, Amin & SFS under CRE-2025",
@@ -671,6 +648,29 @@
       "scraped_at": "2026-12-18T16:39:57Z",
       "source_section": "recruitment_news",
       "extra": ""
+    },
+    {
+      "id": "c5d5ee93624fcbee",
+      "title": "List of (1578 nos) Candidates Provisionally recommended for different Group-B & C Posts advertised under Combined Graduate Level Recruitment Examination (CGLRE)-2025",
+      "clean_title": "List of (1578 nos) Candidates Provisionally recommended for different Group-B & C Posts advertised under Combined Graduate Level Recruitment Examination (CGLRE)-2025",
+      "ref_number": "5751/OSSC",
+      "notice_type": "Result",
+      "is_corrigendum": false,
+      "deadline_date": null,
+      "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
+      "region": "odisha",
+      "board": "ossc",
+      "board_name": "Odisha Staff Selection Commission (OSSC)",
+      "qualification": "grad",
+      "qualifications": [
+        "grad"
+      ],
+      "category": "result",
+      "published_date": "2026-12-14",
+      "published_at": "",
+      "scraped_at": "2026-12-18T16:39:57Z",
+      "source_section": "whats_new",
+      "extra": "Advt. No.5751/OSSC Dtd. 12.12.2025"
     },
     {
       "id": "faaf1c53ef4ed467",
