@@ -1,9 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-12-22T11:00:16Z",
-  "total": 74,
+  "updated_at": "2026-12-24T13:18:42Z",
+  "total": 75,
   "max_notices": 300,
   "notices": [
+    {
+      "id": "57194bec36e20983",
+      "title": "Notification No. IIE-99/2026-3991/OSSSC dated - 24.12.2026 - EXTENSION OF DATELINE FOR REGISTRATION / RE-REGISTRATION / SUBMISSION OF ONLINE APPLICATIONS FOR THE POST OF MEDICAL LABORATORY TECHNICIAN-2026.",
+      "clean_title": "Extension of Dateline for Registration / Re-Registration / Submission of Online Applications for the Post of Medical Laboratory Technician-2026",
+      "ref_number": "IIE-99/2026-3991/OSSSC",
+      "notice_type": "Extension",
+      "is_corrigendum": true,
+      "deadline_date": null,
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "region": "odisha",
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "vacancy",
+      "published_date": "2026-12-24",
+      "published_at": "",
+      "scraped_at": "2026-12-24T13:18:42Z",
+      "source_section": "recruitment_news",
+      "extra": ""
+    },
     {
       "id": "6a6967a69e3bc1d7",
       "title": "Notification No. IIE-103/2026-3945/OSSSC dated - 22.12.2026 - EXTENSION OF DATELINE FOR REGISTRATION / RE-REGISTRATION / SUBMISSION OF ONLINE APPLICATIONS FOR THE POST OF OPHTHALMIC OFFICER-2026.",
