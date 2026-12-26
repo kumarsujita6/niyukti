@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "last_checked": "2026-12-26T04:44:04Z",
+  "last_checked": "2026-12-26T11:27:13Z",
   "overall_status": "degraded",
   "healthy_boards": 1,
   "total_boards": 4,
@@ -20,14 +20,14 @@
       "url": "https://ssc.gov.in/home/notice-board",
       "status": "error",
       "healthy": false,
-      "last_checked": "2026-12-26T04:44:04Z",
+      "last_checked": "2026-12-26T11:27:13Z",
       "last_success": "2026-12-20T17:45:10Z",
-      "last_error_at": "2026-12-26T04:44:04Z",
+      "last_error_at": "2026-12-26T11:27:13Z",
       "notices_fetched": 0,
       "new_notices": 0,
-      "duration_ms": 156026,
+      "duration_ms": 156033,
       "ssl_fallback": false,
-      "error": "Timeout: Failed to perform, curl: (28) Connection timed out after 12001 milliseconds. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
+      "error": "Timeout: Failed to perform, curl: (28) Connection timed out after 12002 milliseconds. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
     },
     "opsc": {
       "board": "opsc",
@@ -36,12 +36,12 @@
       "url": "https://www.opsc.gov.in/Public/OPSC/Default.aspx",
       "status": "error",
       "healthy": false,
-      "last_checked": "2026-12-26T04:44:04Z",
+      "last_checked": "2026-12-26T11:27:13Z",
       "last_success": "2026-12-18T16:40:29Z",
-      "last_error_at": "2026-12-26T04:44:04Z",
+      "last_error_at": "2026-12-26T11:27:13Z",
       "notices_fetched": 0,
       "new_notices": 0,
-      "duration_ms": 4348,
+      "duration_ms": 3831,
       "ssl_fallback": false,
       "error": "ValueError: No notice items parsed from https://opsc.gov.in/; portal layout may have changed."
     },
@@ -52,14 +52,14 @@
       "url": "https://www.ossc.gov.in/Public/OSSC/Default.aspx",
       "status": "error",
       "healthy": false,
-      "last_checked": "2026-12-26T04:44:04Z",
+      "last_checked": "2026-12-26T11:27:13Z",
       "last_success": "2026-12-21T04:08:09Z",
-      "last_error_at": "2026-12-26T04:44:04Z",
+      "last_error_at": "2026-12-26T11:27:13Z",
       "notices_fetched": 0,
       "new_notices": 0,
-      "duration_ms": 39006,
+      "duration_ms": 39008,
       "ssl_fallback": false,
-      "error": "Timeout: Failed to perform, curl: (28) Connection timed out after 12000 milliseconds. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
+      "error": "Timeout: Failed to perform, curl: (28) Connection timed out after 12001 milliseconds. See https://curl.se/libcurl/c/libcurl-errors.html first for more details."
     },
     "osssc": {
       "board": "osssc",
@@ -68,12 +68,12 @@
       "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
       "status": "ok",
       "healthy": true,
-      "last_checked": "2026-12-26T04:44:04Z",
-      "last_success": "2026-12-26T04:44:04Z",
+      "last_checked": "2026-12-26T11:27:13Z",
+      "last_success": "2026-12-26T11:27:13Z",
       "last_error_at": null,
       "notices_fetched": 10,
       "new_notices": 0,
-      "duration_ms": 4053,
+      "duration_ms": 2199,
       "ssl_fallback": false,
       "error": null
     }
