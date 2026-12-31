@@ -1,9 +1,55 @@
 {
   "version": 1,
-  "updated_at": "2026-12-30T15:47:48Z",
-  "total": 79,
+  "updated_at": "2026-12-31T18:25:26Z",
+  "total": 81,
   "max_notices": 300,
   "notices": [
+    {
+      "id": "b3b446f1a57750d8",
+      "title": "Corrigendum No. IIE-103/2026/4075/OSSSC dated - 31.12.2026 - Recruitment for the post of Ophthalmic Officer- 2026.",
+      "clean_title": "Recruitment for the post of Ophthalmic Officer- 2026",
+      "ref_number": "IIE-103/2026/4075/OSSSC",
+      "notice_type": "Corrigendum",
+      "is_corrigendum": true,
+      "deadline_date": null,
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "region": "odisha",
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "other",
+      "published_date": "2026-12-31",
+      "published_at": "",
+      "scraped_at": "2026-12-31T18:25:26Z",
+      "source_section": "recruitment_news",
+      "extra": ""
+    },
+    {
+      "id": "4cc1ffbb05c83e53",
+      "title": "Corrigendum No. IIE-99/2026/4068/OSSSC dated - 31.12.2026 - Recruitment for the post of Medical Laboratory Technician- 2026.",
+      "clean_title": "Recruitment for the post of Medical Laboratory Technician- 2026",
+      "ref_number": "IIE-99/2026/4068/OSSSC",
+      "notice_type": "Corrigendum",
+      "is_corrigendum": true,
+      "deadline_date": null,
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "region": "odisha",
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "other",
+      "published_date": "2026-12-31",
+      "published_at": "",
+      "scraped_at": "2026-12-31T18:25:26Z",
+      "source_section": "recruitment_news",
+      "extra": ""
+    },
     {
       "id": "16dd22a66ed09c49",
       "title": "ADVERTISEMENT NO. IIE-148/2026-4048/OSSSC Dated - 30.12.2026 - Invitation of online applications for Combined Recruitment Examination (CRE)- 2026 for the posts of Junior Assistant (JA) & Junior Assistant (Welfare).",
