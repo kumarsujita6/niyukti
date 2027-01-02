@@ -1,9 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T18:25:26Z",
-  "total": 81,
+  "updated_at": "2027-01-02T16:47:13Z",
+  "total": 82,
   "max_notices": 300,
   "notices": [
+    {
+      "id": "01f9520c04277452",
+      "title": "Notification No. IIE-111/2026-03/OSSSC dated 02.01.2027 - Publication of Provisional Additional List of Candidates for Document Verification for the post of Nursing Officer-2026",
+      "clean_title": "Publication of Provisional Additional List of Candidates for Document Verification for the post of Nursing Officer-2026",
+      "ref_number": "IIE-111/2026-03/OSSSC",
+      "notice_type": "Result",
+      "is_corrigendum": false,
+      "deadline_date": null,
+      "url": "https://www.osssc.gov.in/Public/OSSSC/Default.aspx",
+      "region": "odisha",
+      "board": "osssc",
+      "board_name": "Odisha Sub-ordinate Staff Selection Commission (OSSSC)",
+      "qualification": "tech",
+      "qualifications": [
+        "tech"
+      ],
+      "category": "result",
+      "published_date": "2027-01-02",
+      "published_at": "",
+      "scraped_at": "2027-01-02T16:47:13Z",
+      "source_section": "recruitment_news",
+      "extra": ""
+    },
     {
       "id": "b3b446f1a57750d8",
       "title": "Corrigendum No. IIE-103/2026/4075/OSSSC dated - 31.12.2026 - Recruitment for the post of Ophthalmic Officer- 2026.",
